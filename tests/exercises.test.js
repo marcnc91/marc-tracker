@@ -162,3 +162,14 @@ test('script de auditoría sobre un export: sale sin errores y genera CSV y JSON
   assert.equal(L.countStats(migrated).withId, L.countStats(migrated).exercises);
   assert.ok(fs.readFileSync(path.join(dir, 'a.csv'), 'utf8').includes('id_asignado'));
 });
+
+test('imágenes: cada id con imagen existe en el catálogo y tiene su fichero', () => {
+  const ids = new Set(L.CATALOG.map(e => e.id));
+  for (const id of L.IMAGES) {
+    assert.ok(ids.has(id), 'imagen de un id que no está en el catálogo: ' + id);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'img', 'ejercicios', id + '.jpg')), 'falta img/ejercicios/' + id + '.jpg');
+  }
+  assert.equal(L.imageFor('curl-polea-keiser'), 'img/ejercicios/curl-polea-keiser.jpg');
+  assert.equal(L.imageFor('x--nueva', [{ id: 'x--nueva', variantOf: 'hip-thrust' }]), 'img/ejercicios/hip-thrust.jpg');
+  assert.equal(L.imageFor('dominadas-cerradas'), null);
+});

@@ -238,6 +238,42 @@
     { names: ['Máquina abductores', 'Abductores en máquina'], trackIds: ['abductores'], id: 'abductores', confidence: 'seguro' },
   ];
 
+  /* Imagen de referencia de cada ejercicio (img/ejercicios/<id>.jpg), sacada del PDF de la rutina.
+     Si un ejercicio pasa a una variante (cambio de máquina) sin imagen propia, se usa la del original. */
+  const IMAGES = new Set([
+    'aductores',
+    'contractora',
+    'cruces-polea',
+    'crunch-polea',
+    'curl-concentrado',
+    'curl-maquina-r8',
+    'curl-polea-keiser',
+    'deltoides-posterior-polea',
+    'elevaciones-piernas',
+    'extension-cuadriceps-1pierna',
+    'fondos-maquina',
+    'french-polea',
+    'gemelos-prensa',
+    'hip-thrust',
+    'isquios-sentado',
+    'isquios-tumbado',
+    'jalon-abierto',
+    'jalon-cerrado',
+    'lateral-mancuerna-pie',
+    'lateral-maquina',
+    'lumbares',
+    'pajaros-mancuernas',
+    'patada-triceps-mancuerna',
+    'prensa-inclinada',
+    'press-inclinado-guiada',
+    'press-plano-barra',
+    'press-vertical-maquina',
+    'remo-alto',
+    'remo-bajo-maquina',
+    'sentadilla-cinturon',
+    'triceps-polea-keiser',
+  ]);
+
   // ── Utilidades ───────────────────────────────────────────
   function norm(s) {
     return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -297,6 +333,17 @@
     if (savedEx && savedEx.exerciseId && savedEx.mappedBy !== 'alias') return savedEx.exerciseId;
     const r = resolveAlias(savedEx, date);
     return r ? r.id : (savedEx && savedEx.exerciseId) || null;
+  }
+
+  function imageFor(id, custom) {
+    const seen = new Set();
+    while (id && !seen.has(id)) {
+      seen.add(id);
+      if (IMAGES.has(id)) return 'img/ejercicios/' + id + '.jpg';
+      const def = getExercise(id, custom);
+      id = def && def.variantOf;
+    }
+    return null;
   }
 
   // ── Carga y e1RM ─────────────────────────────────────────
@@ -462,7 +509,7 @@
   }
 
   return {
-    CATALOG_VERSION, PATTERNS, EQUIPMENT, CATALOG, ALIASES,
+    CATALOG_VERSION, PATTERNS, EQUIPMENT, CATALOG, ALIASES, IMAGES, imageFor,
     norm, getCatalog, getExercise, followSwaps, resolveAlias, resolveExerciseId,
     totalLoad, epley, bestSet, countStats, migrate, validateMigration, audit, auditToCsv, loadJumps,
   };
