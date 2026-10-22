@@ -1064,8 +1064,8 @@ input.file-input-hidden { display: none; }
 <script src="exercises.js"></script>
 <script>
 const GOAL = {
-  ronda: 10, fase: 'Recomposición',
-  fechaInicio: '2026-08-17', fechaRevision: '2026-10-12',
+  ronda: 11, fase: 'Hipertrofia',
+  fechaInicio: '2026-10-26', fechaRevision: '2026-12-21',
   kcalTarget: 2700,
 };
 
@@ -1074,55 +1074,54 @@ const MACROS = { prot: 160, carb: 330, fat: 75 };
 const PROGRAM = {
   vias: [
     {
-      id: 1, name: 'VIA 1', subtitle: 'Pull',
+      id: 1, name: 'VIA 1', subtitle: 'Espalda',
       exercises: [
-        { name: 'Dominadas cerradas', exerciseId: 'dominadas-cerradas', sets: 3, reps: 6, rest: 150, step: 1.25, note: 'Calentar primero · RIR 1' },
-        { name: 'Jalón al pecho', exerciseId: 'jalon-pecho', sets: 2, reps: 8, rest: 120, step: 2.5, note: 'RIR 1' },
-        { name: 'Remo polea baja cerrado', exerciseId: 'remo-polea-cerrado', sets: 2, reps: 6, rest: 120, step: 2.5 },
-        { name: 'Remo polea baja abierto', exerciseId: 'remo-polea-abierto', sets: 2, reps: 8, rest: 120, step: 2.5 },
-        { name: 'Encogimientos con pesas', exerciseId: 'encogimientos', sets: 2, reps: 10, rest: 90, step: 2.5 },
-        { name: 'Curl con barra Z', exerciseId: 'curl-barra-z', sets: 2, reps: 8, rest: 90, step: 1.25 },
-        { name: 'Curl polea baja', exerciseId: 'curl-polea-keiser', sets: 2, reps: 10, rest: 75, step: 1.25 },
-        { name: 'Elevaciones de piernas', exerciseId: 'elevaciones-piernas', sets: 3, reps: 15, rest: 60, step: 0 },
+        { name: 'Lumbares en banco romano', exerciseId: 'lumbares', sets: 2, reps: 15, rest: 60, step: 2.5, note: 'Es un calentamiento · RIR 1' },
+        { name: 'Remo bajo en máquina', exerciseId: 'remo-bajo-maquina', sets: 3, reps: 8, rest: 120, step: 2.5, note: 'O remo con mancuerna · RIR 1' },
+        { name: 'Remo alto en máquina', exerciseId: 'remo-alto', sets: 3, reps: 10, rest: 90, step: 2.5 },
+        { name: 'Jalón agarre cerrado', exerciseId: 'jalon-cerrado', sets: 3, reps: 8, rest: 120, step: 2.5, note: 'RIR 1' },
+        { name: 'Jalón agarre abierto', exerciseId: 'jalon-abierto', sets: 3, reps: 10, rest: 90, step: 2.5 },
+        { name: 'Deltoides posterior en polea', exerciseId: 'deltoides-posterior-polea', sets: 2, reps: 10, rest: 90, step: 1.25 },
+        { name: 'Curl polea baja', exerciseId: 'curl-polea-keiser', sets: 2, reps: 10, rest: 90, step: 1.25 },
       ]
     },
     {
-      id: 2, name: 'VIA 2', subtitle: 'Push',
+      id: 2, name: 'VIA 2', subtitle: 'Pecho',
       exercises: [
-        { name: 'Press sentado en máquina', exerciseId: 'press-sentado-maquina', sets: 2, reps: 6, rest: 150, step: 2.5, note: 'Calentar primero · RIR 1' },
-        { name: 'Press inclinado barra guiada', exerciseId: 'press-inclinado-guiada', sets: 2, reps: 8, rest: 120, step: 2.5, note: 'RIR 1' },
-        { name: 'Aperturas inclinadas con mancuernas', exerciseId: 'aperturas-inclinadas', sets: 2, reps: 10, rest: 90, step: 1.25 },
-        { name: 'Flexiones sobre banco', exerciseId: 'flexiones-banco', sets: 2, reps: 12, rest: 75, step: 0 },
-        { name: 'Elev. laterales sentado mancuernas', exerciseId: 'lateral-mancuerna-sentado', sets: 3, reps: 10, rest: 90, step: 1.25, note: 'Última serie descendente' },
-        { name: 'Tríceps en polea agarre prono', exerciseId: 'triceps-polea-keiser', sets: 3, reps: 8, rest: 90, step: 1.25 },
-        { name: 'Patada tríceps polea', exerciseId: 'patada-triceps', sets: 2, reps: 10, rest: 75, step: 1.25, note: 'x brazo' },
-        { name: 'Crunch en polea de pie', exerciseId: 'crunch-polea', sets: 3, reps: 15, rest: 60, step: 1.25 },
+        { name: 'Press inclinado barra guiada', exerciseId: 'press-inclinado-guiada', sets: 3, reps: 6, rest: 150, step: 2.5, note: 'Poca inclinación · libre o guiada · RIR 1' },
+        { name: 'Press plano con barra libre o guiada', exerciseId: 'press-plano-barra', sets: 3, reps: 8, rest: 120, step: 2.5, note: 'RIR 1' },
+        { name: 'Contractora', exerciseId: 'contractora', sets: 2, reps: 10, rest: 90, step: 2.5 },
+        { name: 'Cruces de poleas hacia abajo', exerciseId: 'cruces-polea', sets: 2, reps: 10, rest: 90, step: 1.25 },
+        { name: 'Elevaciones laterales en máquina de pie', exerciseId: 'lateral-maquina', sets: 2, reps: 10, rest: 90, step: 1.25 },
+        { name: 'Extensiones en polea', exerciseId: 'triceps-polea-keiser', sets: 2, reps: 8, rest: 90, step: 1.25 },
+        { name: 'Press francés en polea', exerciseId: 'french-polea', sets: 2, reps: 10, rest: 75, step: 1.25 },
+        { name: 'Crunch en polea', exerciseId: 'crunch-polea', sets: 2, reps: 12, rest: 75, step: 1.25 },
       ]
     },
     {
-      id: 3, name: 'VIA 3', subtitle: 'Legs',
+      id: 3, name: 'VIA 3', subtitle: 'Pierna',
       exercises: [
         { name: 'Hip thrust', exerciseId: 'hip-thrust', sets: 2, reps: 6, rest: 150, step: 2.5, note: 'Calentar primero · RIR 1' },
-        { name: 'Prensa inclinada', exerciseId: 'prensa-inclinada', sets: 2, reps: 8, rest: 120, step: 5, note: 'RIR 1' },
-        { name: 'Sentadilla con cinturón', exerciseId: 'sentadilla-cinturon', sets: 2, reps: 10, rest: 120, step: 2.5 },
-        { name: 'Cuádriceps en máquina', exerciseId: 'extension-cuadriceps', sets: 2, reps: 12, rest: 90, step: 2.5 },
-        { name: 'Isquios sentado en máquina', exerciseId: 'isquios-sentado', sets: 3, reps: 12, rest: 90, step: 2.5 },
-        { name: 'Gemelos en prensa horizontal', exerciseId: 'gemelos-prensa', sets: 3, reps: 15, rest: 60, step: 5 },
-        { name: 'Máquina aductores', exerciseId: 'aductores', sets: 3, reps: 15, rest: 60, step: 2.5 },
-        { name: 'Máquina abductores', exerciseId: 'abductores', sets: 3, reps: 15, rest: 60, step: 2.5 },
+        { name: 'Prensa inclinada', exerciseId: 'prensa-inclinada', sets: 2, reps: 8, rest: 150, step: 5, note: 'RIR 1' },
+        { name: 'Sentadilla con cinturón', exerciseId: 'sentadilla-cinturon', sets: 2, reps: 10, rest: 120, step: 2.5, note: 'O máquina o hack · RIR 1' },
+        { name: 'Cuádriceps a 1 pierna', exerciseId: 'extension-cuadriceps-1pierna', sets: 2, reps: 10, rest: 90, step: 2.5, note: 'x pierna' },
+        { name: 'Isquios sentado en máquina', exerciseId: 'isquios-sentado', sets: 2, reps: 10, rest: 90, step: 2.5 },
+        { name: 'Isquios tumbado en máquina', exerciseId: 'isquios-tumbado', sets: 2, reps: 12, rest: 90, step: 2.5 },
+        { name: 'Máquina aductores', exerciseId: 'aductores', sets: 2, reps: 12, rest: 90, step: 2.5 },
+        { name: 'Gemelos en prensa', exerciseId: 'gemelos-prensa', sets: 3, reps: 15, rest: 90, step: 5 },
       ]
     },
     {
-      id: 4, name: 'VIA 4', subtitle: 'Full Body',
+      id: 4, name: 'VIA 4', subtitle: 'Hombro y brazos',
       exercises: [
-        { name: 'Remo bajo en máquina', exerciseId: 'remo-bajo-maquina', sets: 3, reps: 10, rest: 90, step: 2.5, note: 'RIR 1' },
-        { name: 'Remo alto en máquina', exerciseId: 'remo-alto', sets: 3, reps: 12, rest: 75, step: 2.5 },
-        { name: 'Press plano con barra libre o guiada', exerciseId: 'press-plano-barra', sets: 3, reps: 10, rest: 90, step: 2.5, note: 'RIR 1' },
-        { name: 'Press vertical en máquina', exerciseId: 'press-vertical-maquina', sets: 3, reps: 10, rest: 90, step: 2.5 },
-        { name: 'Elevaciones laterales en polea', exerciseId: 'lateral-polea', sets: 3, reps: 12, rest: 75, step: 1.25, note: 'x brazo' },
-        { name: 'Curl simultáneo mancuernas', exerciseId: 'curl-simultaneo', sets: 3, reps: 10, rest: 90, step: 1.25, note: 'Series alternas con Press francés' },
-        { name: 'Press francés mancuernas', exerciseId: 'french-mancuernas', sets: 3, reps: 10, rest: 90, step: 1.25, note: 'Series alternas con Curl simultáneo' },
-        { name: 'Ab wheel de rodillas', exerciseId: 'ab-wheel', sets: 3, reps: 15, rest: 60, step: 0, note: '15 pasadas' },
+        { name: 'Press vertical en máquina', exerciseId: 'press-vertical-maquina', sets: 2, reps: 8, rest: 120, step: 2.5, note: 'Calentar primero · RIR 1' },
+        { name: 'Elevaciones laterales de pie', exerciseId: 'lateral-mancuerna-pie', sets: 3, reps: 10, rest: 90, step: 1.25 },
+        { name: 'Pájaros con mancuernas', exerciseId: 'pajaros-mancuernas', sets: 2, reps: 10, rest: 90, step: 1.25, note: 'RIR 1' },
+        { name: 'Curl en máquina', exerciseId: 'curl-maquina-r8', sets: 3, reps: 10, rest: 90, step: 2.5 },
+        { name: 'Curl concentrado mancuerna', exerciseId: 'curl-concentrado', sets: 2, reps: 12, rest: 75, step: 1.25, note: 'x brazo' },
+        { name: 'Fondos en máquina', exerciseId: 'fondos-maquina', sets: 3, reps: 10, rest: 90, step: 2.5 },
+        { name: 'Patada tríceps mancuerna', exerciseId: 'patada-triceps-mancuerna', sets: 2, reps: 12, rest: 75, step: 1.25, note: 'x brazo' },
+        { name: 'Elevaciones de piernas tumbado', exerciseId: 'elevaciones-piernas', sets: 3, reps: 15, rest: 60, step: 0 },
       ]
     },
     {
