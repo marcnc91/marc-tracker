@@ -607,6 +607,14 @@ input, textarea, select { font-size: 16px; font-family: inherit; }
 .backup-btn.export, .backup-btn.import { color: var(--tint); }
 
 input.file-input-hidden { display: none; }
+.backup-btn.destructive { color: var(--red, #ff3b30); }
+
+.cloud-status {
+  background: var(--bg2); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px;
+  font-size: 15px; color: var(--text);
+}
+.cloud-status .cloud-sub { display: block; font-size: 13px; color: var(--text2); margin-top: 2px; }
+.cloud-status.error .cloud-sub { color: var(--red, #ff3b30); }
 
 .ai-key-row {
   display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
@@ -960,7 +968,28 @@ input.file-input-hidden { display: none; }
   <div class="section" id="sec-history">
     <div id="historyInner"></div>
     <div class="backup-section">
-      <div class="backup-title">Copia de seguridad</div>
+      <div class="backup-title">Copia automática (GitHub)</div>
+      <div class="cloud-status" id="cloudStatus"></div>
+      <div id="cloudSetup">
+        <div class="ai-key-row">
+          <input type="text" id="cloudRepoInput" class="ai-key-input" placeholder="usuario/repositorio-privado"
+            autocapitalize="off" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="ai-key-row">
+          <input type="password" id="cloudTokenInput" class="ai-key-input" placeholder="Token de GitHub (github_pat_…)"
+            autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button class="ai-key-save" onclick="connectCloudBackup()">Conectar</button>
+        </div>
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" class="ai-key-help">Crear token en GitHub ↗</a>
+      </div>
+      <div class="backup-buttons" id="cloudActions">
+        <button class="backup-btn" onclick="runCloudBackup({ manual: true })">Subir ahora</button>
+        <button class="backup-btn" onclick="restoreCloudBackup()">Restaurar</button>
+        <button class="backup-btn destructive" onclick="disconnectCloudBackup()">Desconectar</button>
+      </div>
+    </div>
+    <div class="backup-section">
+      <div class="backup-title">Copia manual</div>
       <div class="backup-buttons">
         <button class="backup-btn export" onclick="exportData()">Exportar datos</button>
         <button class="backup-btn import" onclick="document.getElementById('importFile').click()">Importar datos</button>
@@ -1077,6 +1106,7 @@ input.file-input-hidden { display: none; }
 </div>
 
 <script src="exercises.js"></script>
+<script src="backup.js"></script>
 <script>
 const GOAL = {
   ronda: 11, fase: 'Hipertrofia',
@@ -1335,7 +1365,7 @@ function switchTab(tab) {
   document.getElementById('sec-' + tab).classList.add('active');
   document.getElementById('saveBar').style.display = selectedVia ? '' : 'none';
   document.getElementById('aiChatFab').classList.toggle('visible', tab === 'diet');
-  if (tab === 'history') renderProgress();
+  if (tab === 'history') { renderProgress(); renderCloudBackupStatus(); }
   if (tab === 'diet') renderDiet();
 }
 
@@ -1345,6 +1375,19 @@ function getStorage(key) {
 
 function setStorage(key, val) {
   localStorage.setItem(key, JSON.stringify(val));
+  scheduleCloudBackup();
+}
+
+// Estado de la copia automática (funciones en "Copia automática en GitHub");
+// declarado aquí porque setStorage ya programa copias durante el arranque.
+const CLOUD_DEBOUNCE_MS = 4000;
+let cloudTimer = null;
+let cloudRunning = null;
+let cloudPending = false;
+
+function removeStorage(key) {
+  localStorage.removeItem(key);
+  scheduleCloudBackup();
 }
 
 function workoutDateKey() {
@@ -1788,7 +1831,7 @@ function getDailyWeight(dateStr) {
 
 function saveDailyWeight(dateStr, val) {
   if (val && val > 0) setStorage('weight-' + dateStr, val);
-  else localStorage.removeItem('weight-' + dateStr);
+  else removeStorage('weight-' + dateStr);
 }
 
 function getWeightHistory() {
@@ -2708,10 +2751,10 @@ function toggleHistoryDetail(el) {
 function confirmDelete(key, type, event) {
   event.stopPropagation();
   if (confirm('¿Eliminar este registro?')) {
-    localStorage.removeItem(key);
+    removeStorage(key);
     if (type === 'workout') {
       const cardioKey = key.replace('workout-', 'cardio-');
-      localStorage.removeItem(cardioKey);
+      removeStorage(cardioKey);
       renderSessionSelector();
       renderWeekOverview();
     }
@@ -2840,15 +2883,20 @@ autoMigrateExercises();
 render();
 switchTab('workout');
 
-// Backup reminder: check on every load
+// Backup reminder: check on every load. Con la copia automática funcionando
+// no salta; si lleva 7 días fallando, avisa del motivo.
 (function backupReminder() {
-  const lastBackup = localStorage.getItem('lastBackupDate');
-  const now = new Date();
-  const daysSince = lastBackup ? Math.floor((now - new Date(lastBackup)) / 86400000) : 999;
+  const cloud = getCloudBackupState();
+  const dates = [localStorage.getItem('lastBackupDate'), cloud.at].filter(Boolean).map(d => new Date(d));
+  const lastBackup = dates.length ? new Date(Math.max(...dates)) : null;
+  const daysSince = lastBackup ? Math.floor((new Date() - lastBackup) / 86400000) : 999;
   const workoutCount = Object.keys(localStorage).filter(k => k.startsWith('workout-')).length;
   if (workoutCount > 0 && daysSince >= 7) {
+    const why = isCloudBackupConfigured()
+      ? 'La copia automática no funciona' + (cloud.error ? ' (' + cloud.error + ')' : '') + ' y llevas '
+      : 'Llevas ';
     setTimeout(() => {
-      if (confirm('Llevas ' + (lastBackup ? daysSince + ' días' : 'tiempo') + ' sin hacer backup.\n\n¿Exportar copia de seguridad ahora?')) {
+      if (confirm(why + (lastBackup ? daysSince + ' días' : 'tiempo') + ' sin copia de seguridad.\n\n¿Exportar copia ahora?')) {
         exportData();
       }
     }, 1500);
@@ -2910,6 +2958,148 @@ function importData(event) {
   reader.readAsText(file);
   event.target.value = '';
 }
+
+// --- Copia automática en GitHub (lógica en backup.js) ---
+// Se sube unos segundos después de cada cambio, al salir de la app y al abrirla
+// si quedó algo pendiente. El token no se incluye en las copias.
+
+function getCloudBackupConfig() {
+  return { repo: localStorage.getItem('cloud-backup-repo') || '', token: localStorage.getItem('cloud-backup-token') || '' };
+}
+function isCloudBackupConfigured() {
+  const c = getCloudBackupConfig();
+  return !!(c.repo && c.token);
+}
+function getCloudBackupState() { return getStorage('cloud-backup-state') || {}; }
+function setCloudBackupState(st) { localStorage.setItem('cloud-backup-state', JSON.stringify(st)); }
+function cloudClient() {
+  const c = getCloudBackupConfig();
+  return BackupLib.client({ repo: c.repo, token: c.token });
+}
+function localEntries() {
+  const out = {};
+  Object.keys(localStorage).forEach(k => { out[k] = getStorage(k); });
+  return out;
+}
+
+function scheduleCloudBackup() {
+  if (!isCloudBackupConfigured()) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => runCloudBackup(), CLOUD_DEBOUNCE_MS);
+}
+
+async function runCloudBackup({ manual = false } = {}) {
+  if (!isCloudBackupConfigured()) return;
+  clearTimeout(cloudTimer);
+  if (cloudRunning) { cloudPending = true; return cloudRunning; }
+  cloudRunning = (async () => {
+    const st = getCloudBackupState();
+    try {
+      const { result, state } = await BackupLib.sync({ entries: localEntries(), isBackupKey, state: st, gh: cloudClient() });
+      setCloudBackupState(Object.assign({}, state, { error: null, checkedAt: new Date().toISOString() }));
+      if (manual) showToast(result === 'uploaded' ? 'Copia subida a GitHub' : result === 'empty' ? 'No hay datos que copiar' : 'La copia ya está al día');
+    } catch (e) {
+      setCloudBackupState(Object.assign({}, st, { error: e.message || 'Error desconocido', checkedAt: new Date().toISOString() }));
+      if (manual) showToast('Error: ' + (e.message || 'no se pudo subir'));
+    }
+  })();
+  try { await cloudRunning; } finally {
+    cloudRunning = null;
+    renderCloudBackupStatus();
+    if (cloudPending) { cloudPending = false; scheduleCloudBackup(); }
+  }
+}
+
+function timeAgo(iso) {
+  const min = Math.floor((Date.now() - new Date(iso)) / 60000);
+  if (min < 1) return 'ahora mismo';
+  if (min < 60) return 'hace ' + min + ' min';
+  const h = Math.floor(min / 60);
+  if (h < 24) return 'hace ' + h + ' h';
+  const d = Math.floor(h / 24);
+  return 'hace ' + d + (d === 1 ? ' día' : ' días');
+}
+
+function renderCloudBackupStatus() {
+  const box = document.getElementById('cloudStatus');
+  if (!box) return;
+  const on = isCloudBackupConfigured();
+  const st = getCloudBackupState();
+  document.getElementById('cloudSetup').style.display = on ? 'none' : '';
+  document.getElementById('cloudActions').style.display = on ? '' : 'none';
+  box.style.display = on ? '' : 'none';
+  if (!on) return;
+  const repo = escapeHtml(getCloudBackupConfig().repo);
+  const last = st.at ? 'Última copia ' + timeAgo(st.at) + (st.count ? ' · ' + st.count + ' registros' : '') : 'Aún no se ha subido ninguna copia';
+  box.classList.toggle('error', !!st.error);
+  box.innerHTML = (st.error ? '⚠️ ' : '✓ ') + last +
+    `<span class="cloud-sub">${st.error ? escapeHtml(st.error) : 'En ' + repo + ' · se actualiza sola al guardar'}</span>`;
+}
+
+async function connectCloudBackup() {
+  const repo = BackupLib.normalizeRepo(document.getElementById('cloudRepoInput').value);
+  const token = document.getElementById('cloudTokenInput').value.trim();
+  if (!repo) { showToast('Repositorio: usuario/nombre'); return; }
+  if (!token) { showToast('Falta el token'); return; }
+  const gh = BackupLib.client({ repo, token });
+  let remote;
+  try {
+    const info = await gh.checkRepo();
+    if (!info.private) {
+      alert('El repositorio ' + repo + ' es público: cualquiera podría ver tus datos.\n\nHazlo privado en GitHub (Settings → Danger Zone → Change visibility) y vuelve a conectar.');
+      return;
+    }
+    remote = await gh.getFile();
+  } catch (e) {
+    showToast('Error: ' + e.message);
+    return;
+  }
+  localStorage.setItem('cloud-backup-repo', repo);
+  localStorage.setItem('cloud-backup-token', token);
+  setCloudBackupState({});
+  document.getElementById('cloudTokenInput').value = '';
+  // Móvil nuevo o datos borrados: ofrecer recuperar antes de subir nada.
+  if (remote) {
+    const remoteCount = Object.keys(JSON.parse(remote.text)).filter(isBackupKey).length;
+    const localCount = Object.keys(BackupLib.snapshot(localEntries(), isBackupKey)).length;
+    if (remoteCount > localCount && confirm(`En GitHub hay una copia con ${remoteCount} registros y en este móvil hay ${localCount}.\n\n¿Restaurarla ahora?`)) {
+      await restoreCloudBackup({ skipConfirm: true });
+    }
+  }
+  showToast('Copia automática activada');
+  await runCloudBackup();
+}
+
+async function restoreCloudBackup({ skipConfirm = false } = {}) {
+  let remote;
+  try { remote = await cloudClient().getFile(); }
+  catch (e) { showToast('Error: ' + e.message); return; }
+  if (!remote) { showToast('Aún no hay copia en GitHub'); return; }
+  let data;
+  try { data = JSON.parse(remote.text); } catch { showToast('La copia de GitHub está dañada'); return; }
+  const keys = Object.keys(data).filter(isBackupKey);
+  if (!skipConfirm && !confirm(`Se importarán ${keys.length} registros desde GitHub. Los registros de los mismos días se sustituyen; el resto se mantiene.\n\n¿Continuar?`)) return;
+  keys.forEach(k => setStorage(k, data[k]));
+  showToast(`${keys.length} registros restaurados`);
+  render();
+  const histTab = document.querySelector('.nav-item[data-tab="history"]');
+  if (histTab && histTab.classList.contains('active')) renderProgress();
+}
+
+function disconnectCloudBackup() {
+  if (!confirm('¿Desactivar la copia automática? La copia que ya está en GitHub no se borra.')) return;
+  ['cloud-backup-repo', 'cloud-backup-token', 'cloud-backup-state'].forEach(k => localStorage.removeItem(k));
+  clearTimeout(cloudTimer);
+  renderCloudBackupStatus();
+  showToast('Copia automática desactivada');
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && cloudTimer) runCloudBackup();
+});
+window.addEventListener('online', () => runCloudBackup());
+renderCloudBackupStatus();
+setTimeout(() => runCloudBackup(), 2000);
 
 // --- AI Chat (Gemini) ---
 let aiChatHistory = [];
