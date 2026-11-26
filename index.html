@@ -47,6 +47,11 @@
   --series-5: #e87ba4; --series-6: #008300; --series-7: #6250d6; --series-8: #e34948;
   --orange-bg: color-mix(in srgb, var(--orange) 12%, transparent);
   --red-bg: color-mix(in srgb, var(--red) 10%, transparent);
+  /* Semáforo: punto de color + texto legible sobre la tarjeta */
+  --sem-green: #34c759; --sem-green-text: #248a3d;
+  --sem-amber: #ff9f0a; --sem-amber-text: #a05a00;
+  --sem-red: #ff3b30;   --sem-red-text: #d70015;
+  --sem-gray: #c7c7cc;  --sem-gray-text: #8e8e93;
 
   --material: rgba(249,249,249,0.78);   /* bars */
   --material-thick: rgba(242,242,247,0.92);
@@ -94,6 +99,10 @@
     --shadow-lg: 0 10px 40px rgba(0,0,0,0.5);
 
     --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    --sem-green: #30d158; --sem-green-text: #30d158;
+    --sem-amber: #ff9f0a; --sem-amber-text: #ff9f0a;
+    --sem-red: #ff453a;   --sem-red-text: #ff6961;
+    --sem-gray: #48484a;  --sem-gray-text: #8d8d93;
     --series-5: #d55181; --series-6: #008300; --series-7: #9085e9; --series-8: #e66767;
   }
 }
@@ -905,6 +914,51 @@ input.file-input-hidden { display: none; }
 .ws-label { color: var(--text2); }
 .ws-val { font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* ─── Semáforo de progreso ──────────────────────────── */
+.sem-card { background: var(--bg2); border-radius: var(--radius); padding: 14px 16px 12px; margin-bottom: 14px; }
+.sem-head { display: flex; align-items: center; gap: 8px; }
+.sem-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sem-phase { font-size: 12px; font-weight: 600; color: var(--text2); background: var(--fill); padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+.sem-icon-btn { border: none; background: var(--fill); color: var(--text2); width: 32px; height: 32px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.sem-icon-btn svg { width: 17px; height: 17px; }
+.sem-icon-btn:active { opacity: 0.6; }
+.sem-dots { display: inline-flex; gap: 4px; }
+.sem-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sem-gray); flex-shrink: 0; }
+.sem-dot.green { background: var(--sem-green); } .sem-dot.amber { background: var(--sem-amber); } .sem-dot.red { background: var(--sem-red); }
+.sem-rows { margin-top: 8px; }
+.sem-row { display: grid; grid-template-columns: 14px 1fr auto; gap: 2px 10px; align-items: baseline; padding: 10px 0; border-bottom: 0.5px solid var(--separator); }
+.sem-row .sem-dot { width: 12px; height: 12px; align-self: center; }
+.sem-row-name { font-size: 15px; font-weight: 600; color: var(--text); }
+.sem-row-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.sem-row-val.green { color: var(--sem-green-text); } .sem-row-val.amber { color: var(--sem-amber-text); } .sem-row-val.red { color: var(--sem-red-text); } .sem-row-val.gray { color: var(--sem-gray-text); }
+.sem-row-sub { grid-column: 2 / 4; font-size: 13px; color: var(--text2); line-height: 1.35; }
+.sem-row-range { grid-column: 2 / 4; font-size: 12px; color: var(--text3); font-variant-numeric: tabular-nums; }
+.sem-verdict { display: flex; align-items: center; gap: 10px; padding: 12px 0 4px; }
+.sem-verdict-pill { font-size: 15px; font-weight: 700; padding: 5px 12px; border-radius: 20px; color: var(--text); background: var(--fill); }
+.sem-verdict-pill.green { color: var(--sem-green-text); background: color-mix(in srgb, var(--sem-green) 16%, transparent); }
+.sem-verdict-pill.amber { color: var(--sem-amber-text); background: color-mix(in srgb, var(--sem-amber) 18%, transparent); }
+.sem-verdict-pill.red { color: var(--sem-red-text); background: color-mix(in srgb, var(--sem-red) 14%, transparent); }
+.sem-days { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sem-note { font-size: 12px; color: var(--text3); line-height: 1.4; margin-top: 4px; }
+.sem-chart { margin-top: 10px; }
+.sem-chart-title { font-size: 13px; color: var(--text2); font-weight: 500; }
+.sem-band { fill: color-mix(in srgb, var(--sem-green) 18%, transparent); stroke: none; }
+.sem-band-edge { stroke: color-mix(in srgb, var(--sem-green) 55%, transparent); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+.sem-raw { fill: var(--text3); opacity: 0.45; }
+.sem-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--text3); margin-top: 2px; }
+.sem-legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.sem-collapsed .sem-rows, .sem-collapsed .sem-chart, .sem-collapsed .sem-note { display: none; }
+.sem-collapsed .sem-verdict { padding-bottom: 0; }
+.sem-chev { transition: transform 200ms var(--ease-out); }
+.sem-collapsed .sem-chev { transform: rotate(-90deg); }
+.phase-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.phase-form .rm-calc-field input, .phase-form .rm-calc-field select { font-size: 17px; padding: 11px 10px; }
+.phase-form .rm-calc-field select { width: 100%; border-radius: var(--radius-sm); border: none; background: var(--fill); color: var(--text); font-weight: 600; text-align: center; appearance: none; -webkit-appearance: none; }
+.phase-form .full { grid-column: 1 / -1; }
+.phase-form > * { min-width: 0; }
+.phase-form input { width: 100%; min-width: 0; }
+.phase-form input[type="date"] { min-height: 46px; }
+
 /* ─── Accessibility preferences ─────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .section.active, .history-detail.open, .set-check.done, .ai-chat-fab.visible { animation: none; }
@@ -946,6 +1000,7 @@ input.file-input-hidden { display: none; }
     </div>
     <div id="workoutWeightBar"></div>
     <div id="weekOverview"></div>
+    <div id="semaforoCard"></div>
     <div class="session-select-wrap" id="sessionSelector"></div>
     <div id="exerciseList"></div>
     <div class="save-bar" id="saveBar" style="display:none;">
@@ -1077,6 +1132,30 @@ input.file-input-hidden { display: none; }
   </div>
 </div>
 
+<div class="rm-calc-overlay" id="phaseOverlay" onclick="if(event.target===this) closePhaseConfig()">
+  <div class="rm-calc-modal">
+    <div class="rm-calc-drag" data-sheet-handle>
+      <div class="sheet-grabber"></div>
+      <div class="rm-calc-header">
+        <h3>Fase actual</h3>
+        <button class="rm-calc-close" onclick="closePhaseConfig()" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+    <div class="rm-calc-sub">El semáforo solo mira los datos desde la fecha de inicio. Cámbialo en cada ronda.</div>
+    <div class="phase-form">
+      <div class="rm-calc-field full"><label for="phTipo">Tipo</label>
+        <select id="phTipo"><option value="hipertrofia">Hipertrofia</option><option value="definicion">Definición</option></select></div>
+      <div class="rm-calc-field"><label for="phInicio">Inicio</label><input type="date" id="phInicio"></div>
+      <div class="rm-calc-field"><label for="phObjetivo">Fecha objetivo</label><input type="date" id="phObjetivo"></div>
+      <div class="rm-calc-field full"><label for="phKcal">Kcal / día</label><input type="number" inputmode="numeric" id="phKcal"></div>
+      <div class="rm-calc-field"><label for="phProt">Proteína (g)</label><input type="number" inputmode="numeric" id="phProt"></div>
+      <div class="rm-calc-field"><label for="phCarb">Carbos (g)</label><input type="number" inputmode="numeric" id="phCarb"></div>
+      <div class="rm-calc-field"><label for="phFat">Grasa (g)</label><input type="number" inputmode="numeric" id="phFat"></div>
+    </div>
+    <button class="save-btn" onclick="savePhaseConfig()">Guardar fase</button>
+  </div>
+</div>
+
 <div class="rm-calc-overlay" id="rmCalcOverlay" onclick="if(event.target===this) closeRmCalc()">
   <div class="rm-calc-modal">
     <div class="rm-calc-drag" data-sheet-handle>
@@ -1107,6 +1186,7 @@ input.file-input-hidden { display: none; }
 
 <script src="exercises.js"></script>
 <script src="backup.js"></script>
+<script src="semaforo.js"></script>
 <script>
 const GOAL = {
   ronda: 11, fase: 'Hipertrofia',
@@ -2244,6 +2324,7 @@ function onDailyWeightChange(val) {
   saveDailyWeight(workoutDateKey(), w);
   const el = document.getElementById('dwSaved');
   if (el) el.textContent = w > 0 ? '✓' : '';
+  renderSemaforo();
 }
 
 function onSetChange(input) {
@@ -2299,6 +2380,7 @@ function saveWorkout() {
   const data = collectWorkoutData();
   if (!data) return;
   setStorage('workout-' + getSelectedDayKey(), data);
+  renderSemaforo();
 
   const prsAfter = via ? via.exercises.map((ex, ei) => getAllTimePR(via.id, ei)) : [];
   const newPRs = [];
@@ -2659,6 +2741,148 @@ function exerciseChartSvg(hist) {
   return svg + `</svg>`;
 }
 
+// ─── Semáforo de progreso (cálculos en semaforo.js) ─────────────────
+// Solo lee weight-*, medidas-* y workout-*; la configuración de la fase vive en 'phase-config'.
+const SEMAFORO_EXPORT_KEY = 'semaforo';
+const SEMAFORO_COLLAPSED_KEY = 'semaforo-collapsed'; // preferencia de vista, no es un dato
+
+function getPhaseConfig() { return SemaforoLib.normalizePhase(getStorage(SemaforoLib.PHASE_KEY)); }
+function ensurePhaseConfig() {
+  if (!getStorage(SemaforoLib.PHASE_KEY)) setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE));
+}
+function semaforoStore() {
+  const out = {};
+  Object.keys(localStorage).forEach(k => {
+    if (k.startsWith('weight-') || k.startsWith('medidas-') || k.startsWith('workout-') || k === 'exercise-custom') out[k] = getStorage(k);
+  });
+  return out;
+}
+function computeSemaforo() {
+  return SemaforoLib.compute(semaforoStore(), getPhaseConfig(), toLocalDateStr(new Date()));
+}
+
+function renderSemaforo() {
+  const el = document.getElementById('semaforoCard');
+  if (!el) return;
+  let res;
+  try { res = computeSemaforo(); } catch (e) { console.warn('Semáforo', e); el.innerHTML = ''; return; }
+  const ph = res.fase;
+  const collapsed = localStorage.getItem(SEMAFORO_COLLAPSED_KEY) === '1';
+  const tipo = ph.tipo === 'definicion' ? 'Definición' : 'Hipertrofia';
+  const v = res.veredicto;
+  const days = !res.empezada ? `Empieza el ${formatSessionDate(ph.inicio)}`
+    : res.diasRestantes > 0 ? `${res.diasRestantes} ${res.diasRestantes === 1 ? 'día' : 'días'} hasta el ${formatSessionDate(ph.objetivo)}`
+    : 'Fecha objetivo alcanzada';
+  const rows = res.filas.map(r => {
+    let extra = '';
+    if (r.key === 'cintura' && r.otras) {
+      const names = { pecho: 'Pecho', brazo: 'Brazo', muslo: 'Muslo' };
+      const parts = Object.keys(names).filter(k => r.otras[k] && r.otras[k].cambio != null)
+        .map(k => `${names[k]} ${r.otras[k].cambio > 0 ? '+' : ''}${r.otras[k].cambio.toLocaleString('es-ES')} cm`);
+      if (parts.length) extra = ` · ${parts.join(' · ')}`;
+    }
+    return `<div class="sem-row">
+      <span class="sem-dot ${r.color}"></span>
+      <span class="sem-row-name">${r.label}</span>
+      <span class="sem-row-val ${r.color}">${r.valorTexto}</span>
+      <span class="sem-row-sub">${escapeHtml(r.frase)}</span>
+      <span class="sem-row-range">Objetivo: ${escapeHtml(r.rangoTexto)}${escapeHtml(extra)}</span>
+    </div>`;
+  }).join('');
+  const missing = v.sinDatos.length && v.color !== 'gray' ? `<div class="sem-note">Sin datos suficientes en ${v.sinDatos.join(' y ').toLowerCase()}: el veredicto no lo tiene en cuenta.</div>` : '';
+  el.innerHTML = `<div class="sem-card ${collapsed ? 'sem-collapsed' : ''}">
+    <div class="sem-head">
+      <span class="sem-title">Semáforo <span class="sem-phase">${tipo}</span>${collapsed ? `<span class="sem-dots">${res.filas.map(r => `<span class="sem-dot ${r.color}"></span>`).join('')}</span>` : ''}</span>
+      <button class="sem-icon-btn" onclick="openPhaseConfig()" aria-label="Editar fase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      <button class="sem-icon-btn" onclick="toggleSemaforo()" aria-label="${collapsed ? 'Mostrar detalle' : 'Ocultar detalle'}" aria-expanded="${!collapsed}"><svg class="sem-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+    <div class="sem-rows">${rows}</div>
+    <div class="sem-verdict"><span class="sem-verdict-pill ${v.color}">${v.texto}</span><span class="sem-days">${days}</span></div>
+    ${missing}
+    ${semaforoChartSvg(res)}
+  </div>`;
+}
+
+function toggleSemaforo() {
+  try { localStorage.setItem(SEMAFORO_COLLAPSED_KEY, localStorage.getItem(SEMAFORO_COLLAPSED_KEY) === '1' ? '0' : '1'); } catch (e) {}
+  renderSemaforo();
+}
+
+// Media de 7 días con la banda objetivo: el ritmo verde (kg/sem) proyectado desde la primera media.
+function semaforoChartSvg(res) {
+  const row = res.filas.find(r => r.key === 'peso');
+  const serie = (row && row.serie) || [];
+  if (serie.length < 2) return `<div class="sem-chart"><div class="sem-chart-title">Media de 7 días</div><div class="sem-note">La gráfica aparece con 2 o más pesos desde el ${formatSessionDate(res.fase.inicio)}.</div></div>`;
+  const band = row.objetivo;
+  const W = 340, H = 120, padL = 32, padR = 8, padT = 8, padB = 18;
+  const day = d => new Date(d + 'T12:00:00').getTime();
+  const x0 = day(serie[0].date);
+  const lastData = day(serie[serie.length - 1].date);
+  const x1 = Math.max(lastData, day(res.fase.objetivo));
+  const base = serie[0].avg;
+  const weeksAt = tm => (tm - x0) / (7 * 86400000);
+  const bandAt = tm => [base + band.min * weeksAt(tm), base + band.max * weeksAt(tm)];
+  const vals = serie.flatMap(s => [s.avg, s.weight]).concat(bandAt(x1));
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max(0.3, (hi - lo) * 0.12);
+  const y0 = Math.floor((lo - pad) * 2) / 2, y1 = Math.ceil((hi + pad) * 2) / 2;
+  const X = tm => padL + (tm - x0) / ((x1 - x0) || 1) * (W - padL - padR);
+  const Y = v => padT + (1 - (v - y0) / ((y1 - y0) || 1)) * (H - padT - padB);
+  const fmtD = tm => new Date(tm).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+  const fmtK = v => v.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const [bl1, bh1] = bandAt(x1);
+  const bandPath = `M${X(x0).toFixed(1)},${Y(base).toFixed(1)} L${X(x1).toFixed(1)},${Y(bh1).toFixed(1)} L${X(x1).toFixed(1)},${Y(bl1).toFixed(1)} Z`;
+  const pts = serie.map(s => [X(day(s.date)), Y(s.avg), s]);
+  const color = { green: 'var(--sem-green-text)', amber: 'var(--sem-amber-text)', red: 'var(--sem-red-text)' }[row.color] || 'var(--series-1)';
+  let svg = `<svg class="ex-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Media de 7 días del peso con la banda objetivo">
+    <line class="viz-grid" x1="${padL}" x2="${W - padR}" y1="${Y(y0)}" y2="${Y(y0)}"/>
+    <line class="viz-grid" x1="${padL}" x2="${W - padR}" y1="${Y(y1)}" y2="${Y(y1)}"/>
+    <text class="viz-axis" x="${padL - 5}" y="${Y(y1) + 3.5}" text-anchor="end">${fmtK(y1)}</text>
+    <text class="viz-axis" x="${padL - 5}" y="${Y(y0) + 3.5}" text-anchor="end">${fmtK(y0)}</text>
+    <text class="viz-axis" x="${padL}" y="${H - 4}">${fmtD(x0)}</text>
+    <text class="viz-axis" x="${W - padR}" y="${H - 4}" text-anchor="end">${fmtD(x1)}</text>
+    <path class="sem-band" d="${bandPath}"/>
+    <line class="sem-band-edge" x1="${X(x0)}" y1="${Y(base)}" x2="${X(x1)}" y2="${Y(bh1)}"/>
+    <line class="sem-band-edge" x1="${X(x0)}" y1="${Y(base)}" x2="${X(x1)}" y2="${Y(bl1)}"/>`;
+  serie.forEach(s => { svg += `<circle class="sem-raw" cx="${X(day(s.date)).toFixed(1)}" cy="${Y(s.weight).toFixed(1)}" r="2"/>`; });
+  svg += `<polyline class="viz-line" style="stroke:${color}" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
+  pts.forEach(([x, y, s], i) => {
+    svg += `<g class="viz-pt"><circle class="viz-hit" cx="${x}" cy="${y}" r="9"/><circle class="viz-dot" style="fill:${color}" cx="${x}" cy="${y}" r="${i === pts.length - 1 ? 4 : 2.5}"/><title>${formatSessionDate(s.date)}: media ${fmtK(s.avg)} kg (peso ${fmtK(s.weight)} kg)</title></g>`;
+  });
+  svg += `</svg>`;
+  return `<div class="sem-chart"><div class="sem-chart-title">Media de 7 días${row.mediaActual != null ? ` · ${fmtK(row.mediaActual)} kg` : ''}</div>${svg}
+    <div class="sem-legend"><span><i style="background:${color}"></i>Media 7 días</span><span><i class="sem-band" style="background:color-mix(in srgb, var(--sem-green) 30%, transparent)"></i>Banda objetivo (${escapeHtml(row.rangoTexto)})</span><span><i style="background:var(--text3);opacity:.45;width:6px;height:6px;border-radius:3px"></i>Peso diario</span></div></div>`;
+}
+
+function openPhaseConfig() {
+  const c = getPhaseConfig();
+  document.getElementById('phTipo').value = c.tipo;
+  document.getElementById('phInicio').value = c.inicio;
+  document.getElementById('phObjetivo').value = c.objetivo;
+  document.getElementById('phKcal').value = c.kcal;
+  document.getElementById('phProt').value = c.prot;
+  document.getElementById('phCarb').value = c.carb;
+  document.getElementById('phFat').value = c.fat;
+  presentLayer(document.getElementById('phaseOverlay'));
+}
+function closePhaseConfig() { dismissLayer(document.getElementById('phaseOverlay')); }
+
+function savePhaseConfig() {
+  const val = id => document.getElementById(id).value;
+  const cfg = {
+    tipo: val('phTipo') === 'definicion' ? 'definicion' : 'hipertrofia',
+    inicio: val('phInicio'), objetivo: val('phObjetivo'),
+    kcal: parseFloat(val('phKcal')), prot: parseFloat(val('phProt')), carb: parseFloat(val('phCarb')), fat: parseFloat(val('phFat')),
+  };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cfg.inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(cfg.objetivo)) { showToast('Pon las dos fechas'); return; }
+  if (cfg.objetivo < cfg.inicio) { showToast('La fecha objetivo es anterior al inicio'); return; }
+  if (['kcal', 'prot', 'carb', 'fat'].some(k => !(cfg[k] >= 0))) { showToast('Revisa kcal y macros'); return; }
+  setStorage(SemaforoLib.PHASE_KEY, cfg);
+  closePhaseConfig();
+  renderSemaforo();
+  showToast('Fase guardada');
+}
+
 // ─── Migración de ejercicios: se ejecuta sola al arrancar, una vez por versión del catálogo ───
 // Sin interfaz. Añade exerciseId + originalName a los entrenos antiguos; no borra ni cambia
 // ningún dato bruto. Solo escribe si sesiones, ejercicios, series y nombres cuadran antes/después.
@@ -2840,6 +3064,7 @@ enableSheetDrag(document.getElementById('aiChatPanel'), document.getElementById(
 enableSheetDrag(document.getElementById('rmCalcOverlay'), document.querySelector('#rmCalcOverlay .rm-calc-modal'), () => closeRmCalc());
 enableSheetDrag(document.getElementById('exHistOverlay'), document.querySelector('#exHistOverlay .rm-calc-modal'), () => closeExHistory());
 enableSheetDrag(document.getElementById('exImgOverlay'), document.querySelector('#exImgOverlay .rm-calc-modal'), () => closeExImage());
+enableSheetDrag(document.getElementById('phaseOverlay'), document.querySelector('#phaseOverlay .rm-calc-modal'), () => closePhaseConfig());
 
 // Hairline under the nav bar only when content scrolls beneath it
 const appHeader = document.getElementById('appHeader');
@@ -2851,6 +3076,7 @@ function render() {
   renderWorkoutDateDisplay();
   renderWorkoutWeightBar();
   renderWeekOverview();
+  renderSemaforo();
   renderSessionSelector();
   renderExercises();
   renderDiet();
@@ -2880,6 +3106,7 @@ document.getElementById('timerOverlay').addEventListener('touchmove', e => e.pre
 
 // Init
 autoMigrateExercises();
+ensurePhaseConfig();
 render();
 switchTab('workout');
 
@@ -2906,6 +3133,7 @@ switchTab('workout');
 // BACKUP: Export / Import
 function isBackupKey(key) {
   if (key === 'exercise-migration-backup') return false; // copia interna previa a la migración
+  if (key === SemaforoLib.PHASE_KEY) return true;         // configuración de la fase (se importa y se copia)
   return ['workout-', 'diet-', 'medidas-', 'cardio-', 'weight-', 'exercise-'].some(p => key.startsWith(p));
 }
 
@@ -2917,6 +3145,8 @@ function exportData() {
       data[key] = getStorage(key);
     }
   }
+  // Resultado del semáforo para el check-in. Se calcula al exportar; al importar se ignora.
+  try { data[SEMAFORO_EXPORT_KEY] = SemaforoLib.summary(computeSemaforo()); } catch (e) { console.warn('Semáforo no exportado', e); }
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
