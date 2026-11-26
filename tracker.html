@@ -218,6 +218,14 @@ input, textarea, select { font-size: 16px; font-family: inherit; }
   margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--text2);
 }
 .week-overview-bar.complete { color: var(--accent); background: var(--accent-bg); }
+/* Recordatorio de registro diario */
+.log-reminder { display: flex; align-items: center; gap: 10px; background: var(--tint-bg); border-radius: var(--radius); padding: 10px 8px 10px 14px; margin-bottom: 12px; }
+.log-reminder.missed { background: var(--orange-bg); }
+.log-reminder-text { flex: 1; font-size: 14px; line-height: 1.35; color: var(--text); min-width: 0; }
+.log-reminder-text b { font-weight: 600; }
+.log-reminder-btn { border: none; background: var(--tint); color: var(--on-color); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 16px; cursor: pointer; white-space: nowrap; }
+.log-reminder.missed .log-reminder-btn { background: var(--orange); }
+.log-reminder-x { border: none; background: none; color: var(--text3); font-size: 16px; width: 32px; height: 32px; border-radius: 16px; cursor: pointer; flex-shrink: 0; }
 .week-pips { display: flex; gap: 6px; }
 .week-pip {
   width: 24px; height: 24px; border-radius: 50%; background: var(--fill);
@@ -998,6 +1006,7 @@ input.file-input-hidden { display: none; }
       <span id="workoutDateDisplay"></span>
       <button onclick="changeWorkoutDate(1)" aria-label="Día siguiente">&#8250;</button>
     </div>
+    <div id="logReminder"></div>
     <div id="workoutWeightBar"></div>
     <div id="weekOverview"></div>
     <div id="semaforoCard"></div>
@@ -1384,6 +1393,7 @@ function changeWorkoutDate(delta) {
   selectedVia = null;
   document.getElementById('saveBar').style.display = 'none';
   renderWorkoutDateDisplay();
+  renderLogReminder();
   renderWorkoutWeightBar();
   renderWeekOverview();
   renderSessionSelector();
@@ -2368,6 +2378,7 @@ function saveWorkout() {
     const dayKey = getSelectedDayKey();
     setStorage('workout-' + dayKey, { date: dayKey, rest: true, sessionId: 'rest' });
     showToast('Día de descanso guardado');
+    renderLogReminder();
     renderSessionSelector();
     renderWeekOverview();
     renderExercises();
@@ -2381,6 +2392,7 @@ function saveWorkout() {
   if (!data) return;
   setStorage('workout-' + getSelectedDayKey(), data);
   renderSemaforo();
+  renderLogReminder();
 
   const prsAfter = via ? via.exercises.map((ex, ei) => getAllTimePR(via.id, ei)) : [];
   const newPRs = [];
@@ -2741,6 +2753,46 @@ function exerciseChartSvg(hist) {
   return svg + `</svg>`;
 }
 
+// ─── Recordatorio de registro diario ─────────────────────────────
+// Sin servidor no hay notificaciones con la app cerrada: el aviso aparece al abrirla o volver a ella.
+// "Registrado" = existe workout-AAAA-MM-DD (entreno o descanso guardado).
+const LOG_REMINDER = {
+  desdeHora: 18,         // el aviso de hoy sale a partir de esta hora
+  revisarAyer: true,     // avisa también si ayer quedó sin registrar
+};
+const LOG_REMINDER_DISMISS_KEY = 'log-reminder-dismissed'; // preferencia de vista, no es un dato
+
+function isDayLogged(dateStr) { return !!getStorage('workout-' + dateStr); }
+
+function renderLogReminder() {
+  const el = document.getElementById('logReminder');
+  if (!el) return;
+  const now = new Date();
+  const today = toLocalDateStr(now);
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  const yesterday = toLocalDateStr(y);
+  let dismissed = '';
+  try { dismissed = localStorage.getItem(LOG_REMINDER_DISMISS_KEY) || ''; } catch (e) {}
+  const hasHistory = Object.keys(localStorage).some(k => k.startsWith('workout-') && k.slice(8) < yesterday);
+  let html = '';
+  if (workoutDateKey() === today && dismissed !== today) {
+    if (LOG_REMINDER.revisarAyer && hasHistory && !isDayLogged(yesterday)) {
+      html = `<div class="log-reminder missed" role="status"><span class="log-reminder-text"><b>Ayer quedó sin registrar.</b> Apunta el entreno o márcalo como descanso.</span>
+        <button class="log-reminder-btn" onclick="changeWorkoutDate(-1)">Ir a ayer</button>
+        <button class="log-reminder-x" onclick="dismissLogReminder()" aria-label="Ocultar aviso hasta mañana">✕</button></div>`;
+    } else if (!isDayLogged(today) && now.getHours() >= LOG_REMINDER.desdeHora) {
+      html = `<div class="log-reminder" role="status"><span class="log-reminder-text"><b>Aún no has registrado hoy.</b> Elige la sesión que has hecho o marca descanso y guarda.</span>
+        <button class="log-reminder-x" onclick="dismissLogReminder()" aria-label="Ocultar aviso hasta mañana">✕</button></div>`;
+    }
+  }
+  el.innerHTML = html;
+}
+
+function dismissLogReminder() {
+  try { localStorage.setItem(LOG_REMINDER_DISMISS_KEY, toLocalDateStr(new Date())); } catch (e) {}
+  renderLogReminder();
+}
+
 // ─── Semáforo de progreso (cálculos en semaforo.js) ─────────────────
 // Solo lee weight-*, medidas-* y workout-*; la configuración de la fase vive en 'phase-config'.
 const SEMAFORO_EXPORT_KEY = 'semaforo';
@@ -3074,6 +3126,7 @@ updateHeaderEdge();
 
 function render() {
   renderWorkoutDateDisplay();
+  renderLogReminder();
   renderWorkoutWeightBar();
   renderWeekOverview();
   renderSemaforo();
@@ -3324,6 +3377,9 @@ function disconnectCloudBackup() {
   showToast('Copia automática desactivada');
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { renderLogReminder(); renderSemaforo(); }
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && cloudTimer) runCloudBackup();
 });
