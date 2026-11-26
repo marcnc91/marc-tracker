@@ -2170,9 +2170,8 @@ function renderExercises() {
       html += `<div class="stall-alert">⚠ ${suggestion.reason}. Prueba: baja a ${Math.max(0, suggestion.mainWeight - ex.step * 2)}kg × ${ex.reps} reps completas y vuelve a subir progresivamente.</div>`;
     }
 
-    html += `<textarea class="exercise-comment" rows="1" placeholder="Notas..."
-        data-ex="${ei}">${saved && saved.comment ? saved.comment : ''}</textarea>
-    </div>`;
+    // Sin casilla de notas por ejercicio: las notas van en la "Nota del día".
+    html += `</div>`;
   });
 
   // Cardio post-entreno
@@ -2399,6 +2398,9 @@ function collectWorkoutData() {
   if (!selectedVia || selectedVia === 'rest' || selectedVia <= 0) return null;
   const via = PROGRAM.vias.find(v => v.id === selectedVia);
   if (!via) return null;
+  // Las notas por ejercicio ya no se editan; al volver a guardar un día se conservan las que hubiera.
+  const prev = getStorage('workout-' + getSelectedDayKey());
+  const prevExercises = prev && prev.viaId === via.id && Array.isArray(prev.exercises) ? prev.exercises : [];
   const exercises = via.exercises.map((ex, ei) => {
     const sets = [];
     for (let s = 0; s < ex.sets; s++) {
@@ -2411,9 +2413,10 @@ function collectWorkoutData() {
         done: checkBtn ? checkBtn.classList.contains('done') : false
       });
     }
-    const commentEl = document.querySelector(`textarea[data-ex="${ei}"]`);
+    const prevEx = prevExercises[ei];
+    const prevComment = prevEx && getSavedExerciseId(prevEx, prev.date) === resolveSlotExerciseId(via.id, ei) && prevEx.comment ? prevEx.comment : '';
     const rirBtn = document.querySelector(`.rir-btn.active[data-ex="${ei}"]`);
-    return { name: ex.name, originalName: ex.name, exerciseId: resolveSlotExerciseId(via.id, ei), mappedBy: 'app', target: `${ex.sets}×${ex.reps}`, sets, comment: commentEl ? commentEl.value : '', rir: rirBtn ? parseInt(rirBtn.dataset.rir) : null };
+    return { name: ex.name, originalName: ex.name, exerciseId: resolveSlotExerciseId(via.id, ei), mappedBy: 'app', target: `${ex.sets}×${ex.reps}`, sets, comment: prevComment, rir: rirBtn ? parseInt(rirBtn.dataset.rir) : null };
   });
 
   const cardioDone = getStorage('cardio-' + getSelectedDayKey()) || false;
@@ -3216,7 +3219,7 @@ function buildHistoryEntries() {
           const cid = getSavedExerciseId(ex, data.date);
           const cdef = cid ? exDef(cid) : null;
           const canon = cdef && XL.norm(cdef.name) !== XL.norm(ex.name) ? `<span class="history-canon">→ ${escapeHtml(cdef.name)}</span>` : (cid ? '' : '<span class="history-canon" style="color:var(--red)">sin id</span>');
-          html += `<div class="history-exercise"><div class="history-exercise-name">${escapeHtml(ex.name)}${canon}</div><div class="history-sets">${setsStr}${rirStr}${ex.comment ? ' · ' + ex.comment : ''}</div></div>`;
+          html += `<div class="history-exercise"><div class="history-exercise-name">${escapeHtml(ex.name)}${canon}</div><div class="history-sets">${setsStr}${rirStr}${ex.comment ? ' · ' + escapeHtml(ex.comment) : ''}</div></div>`;
         }
       });
       html += `<button class="delete-entry-btn" onclick="confirmDelete('${entry.key}', 'workout', event)">Eliminar</button></div></div>`;
