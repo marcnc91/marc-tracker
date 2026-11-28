@@ -386,6 +386,13 @@ input, textarea, select { font-size: 16px; font-family: inherit; }
 }
 .save-btn:active { transform: scale(0.97); opacity: 0.85; }
 .save-btn.saved { background: var(--green); }
+.draft-note {
+  font-size: 12px; color: var(--text2); text-align: center; margin-bottom: 8px; min-height: 16px;
+}
+.draft-banner {
+  background: var(--tint-bg); color: var(--text); font-size: 13px;
+  padding: 12px 14px; border-radius: var(--radius); margin-bottom: 14px; line-height: 1.45;
+}
 
 /* ─── Diet ──────────────────────────────────────────── */
 .meal-card {
@@ -949,6 +956,7 @@ input.file-input-hidden { display: none; }
     <div class="session-select-wrap" id="sessionSelector"></div>
     <div id="exerciseList"></div>
     <div class="save-bar" id="saveBar" style="display:none;">
+      <div class="draft-note" id="draftNote"></div>
       <button class="save-btn" id="saveBtn" onclick="saveWorkout()">Guardar Entreno</button>
     </div>
   </div>
@@ -1935,12 +1943,21 @@ function renderExercises() {
 
   const dayKey = getSelectedDayKey();
   const savedWorkout = getStorage('workout-' + dayKey);
+  const draft = getDraft(dayKey);
   if (savedWorkout && !selectedSession) {
     selectedSession = savedWorkout.sessionId || (savedWorkout.rest ? 'rest' : null);
     selectedVia = savedWorkout.rest ? 'rest' : savedWorkout.viaId;
     renderSessionSelector();
+  } else if (draft && !selectedSession && PROGRAM.vias.some(v => v.id === draft.viaId)) {
+    // Borrador sin guardar de este día (la app se cerró o no se pulsó Guardar): se recupera tal cual.
+    selectedSession = draft.sessionId;
+    selectedVia = draft.viaId;
+    document.getElementById('saveBar').style.display = 'block';
+    renderSessionSelector();
   }
 
+  draftDirty = false;
+  renderDraftNote();
   if (selectedVia === 'rest') {
     const alreadySavedRest = savedWorkout && savedWorkout.rest;
     container.innerHTML = `<div class="empty-state">
@@ -1967,6 +1984,10 @@ function renderExercises() {
   if (programIssues.length) html += `<div class="stall-alert">⚠ La rutina usa ejercicios que no están en el catálogo. No se guardará bien su historial hasta corregirlo en exercises.js:<br>${programIssues.map(escapeHtml).join('<br>')}</div>`;
 
   const isSavedThisVia = savedWorkout && savedWorkout.viaId === via.id;
+  const useDraft = draft && draft.viaId === via.id;
+  if (useDraft) {
+    html += `<div class="draft-banner">📝 Recuperado lo que llevabas apuntado (${formatDraftTime(draft.updatedAt)}). ${isSavedThisVia ? 'Tiene cambios respecto a lo guardado: ' : 'Aún no está guardado: '}pulsa <b>Guardar Entreno</b> al acabar. Si se te olvida, se guarda solo al abrir la app otro día.</div>`;
+  }
   if (isSavedThisVia) {
     html += buildSessionSummaryCard(via, savedWorkout);
   } else {
@@ -1976,7 +1997,7 @@ function renderExercises() {
   via.exercises.forEach((ex, ei) => {
     const prevData = getPreviousExerciseData(via.id, ei);
     const prevWeight = prevData ? prevData.maxWeight : null;
-    const saved = isSavedThisVia ? savedWorkout.exercises[ei] : null;
+    const saved = useDraft ? draft.exercises[ei] : isSavedThisVia ? savedWorkout.exercises[ei] : null;
     const suggestion = getWeightSuggestion(ex, via.id, ei);
     const prWeight = getAllTimePR(via.id, ei);
     const currentRir = saved && saved.rir != null ? saved.rir : '';
@@ -2077,6 +2098,7 @@ function renderExercises() {
 function onRirClick(btn) {
   const ei = btn.dataset.ex;
   document.querySelectorAll(`.rir-btn[data-ex="${ei}"]`).forEach(b => b.classList.toggle('active', b === btn));
+  saveDraft();
 }
 
 const fmtKg = n => Math.round(n * 100) / 100;
@@ -2247,11 +2269,12 @@ function onDailyWeightChange(val) {
 }
 
 function onSetChange(input) {
-  // No auto-save: only persist on explicit "Guardar"
+  saveDraft();
 }
 
 function toggleSet(btn, restTime) {
   btn.classList.toggle('done');
+  saveDraft();
   if (btn.classList.contains('done')) {
     startTimer(restTime);
   }
@@ -2282,10 +2305,101 @@ function collectWorkoutData() {
   return { date: getSelectedDayKey(), viaId: selectedVia, viaName: via.name + ' ' + via.subtitle, sessionId: selectedSession, exercises, cardio: cardioDone };
 }
 
+// BORRADORES: lo que se va apuntando se guarda al momento en 'draft-workout-<fecha>',
+// aparte del entreno guardado, para no perderlo si la app se cierra o no se pulsa Guardar.
+// No cuenta para historial, sugerencias ni copia en la nube hasta que se guarda de verdad.
+const DRAFT_PREFIX = 'draft-workout-';
+let draftDirty = false; // hay cambios del usuario en la sesión que se ve ahora mismo
+
+function getDraft(dayKey) {
+  try { return JSON.parse(localStorage.getItem(DRAFT_PREFIX + dayKey)) || null; } catch { return null; }
+}
+
+function removeDraft(dayKey) {
+  try { localStorage.removeItem(DRAFT_PREFIX + dayKey); } catch {}
+}
+
+function workoutHasData(data) {
+  return !!(data && data.exercises && data.exercises.some(e =>
+    (e.comment && e.comment.trim()) || (e.rir != null && e.rir !== '') ||
+    (e.sets || []).some(s => s.done || String(s.weight || '').trim() || String(s.reps || '').trim())));
+}
+
+function sameExercises(a, b) {
+  const norm = w => JSON.stringify((w.exercises || []).map(e => ({
+    sets: (e.sets || []).map(s => [String(s.weight || ''), String(s.reps || ''), !!s.done]),
+    comment: e.comment || '', rir: e.rir == null || e.rir === '' ? null : Number(e.rir)
+  })));
+  return norm(a) === norm(b);
+}
+
+function saveDraft() {
+  draftDirty = true;
+  const data = collectWorkoutData();
+  if (!data) return;
+  const saved = getStorage('workout-' + data.date);
+  const matchesSaved = saved && saved.viaId === data.viaId && sameExercises(saved, data);
+  if (!workoutHasData(data) || matchesSaved) {
+    // Nada apuntado, o igual que lo guardado: no hace falta borrador.
+    if ((getDraft(data.date) || {}).viaId === data.viaId) removeDraft(data.date);
+  } else {
+    data.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(DRAFT_PREFIX + data.date, JSON.stringify(data)); } catch {}
+  }
+  renderDraftNote();
+}
+
+function formatDraftTime(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return isToday(d) ? 'hoy ' + hm : formatDate(d) + ' ' + hm;
+}
+
+function renderDraftNote() {
+  const el = document.getElementById('draftNote');
+  if (!el) return;
+  const draft = getDraft(getSelectedDayKey());
+  el.textContent = draft && draft.viaId === selectedVia
+    ? `✎ Borrador guardado en el móvil · ${formatDraftTime(draft.updatedAt)} · falta pulsar Guardar`
+    : '';
+}
+
+// Al arrancar: los borradores de días anteriores que nunca se guardaron se guardan solos.
+function promotePastDrafts() {
+  const today = toLocalDateStr(new Date());
+  const promoted = [];
+  Object.keys(localStorage).filter(k => k.startsWith(DRAFT_PREFIX)).sort().forEach(k => {
+    const dayKey = k.slice(DRAFT_PREFIX.length);
+    if (dayKey >= today) return;
+    const draft = getDraft(dayKey);
+    if (!draft || !workoutHasData(draft) || !PROGRAM.vias.some(v => v.id === draft.viaId)) { removeDraft(dayKey); return; }
+    const saved = getStorage('workout-' + dayKey);
+    // Si ese día ya hay otro entreno (u otro descanso) guardado, no se pisa: el borrador se queda
+    // y aparece al abrir esa sesión en ese día.
+    if (saved && (saved.rest || saved.viaId !== draft.viaId)) return;
+    const { updatedAt, ...data } = draft;
+    data.date = dayKey;
+    setStorage('workout-' + dayKey, data);
+    removeDraft(dayKey);
+    promoted.push(dayKey);
+  });
+  if (promoted.length) {
+    const days = promoted.map(d => formatDate(new Date(d + 'T12:00:00'))).join(', ');
+    setTimeout(() => showToast(`Guardado automáticamente el entreno sin guardar del ${days}`), 600);
+  }
+}
+
+// Al salir de la app (cambiar de app, bloquear el móvil) se asegura el último cambio,
+// incluido lo que se esté escribiendo en ese momento.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && draftDirty) saveDraft(); });
+window.addEventListener('pagehide', () => { if (draftDirty) saveDraft(); });
+
 function saveWorkout() {
   if (selectedVia === 'rest') {
     const dayKey = getSelectedDayKey();
     setStorage('workout-' + dayKey, { date: dayKey, rest: true, sessionId: 'rest' });
+    removeDraft(dayKey);
     showToast('Día de descanso guardado');
     renderSessionSelector();
     renderWeekOverview();
@@ -2299,6 +2413,7 @@ function saveWorkout() {
   const data = collectWorkoutData();
   if (!data) return;
   setStorage('workout-' + getSelectedDayKey(), data);
+  removeDraft(getSelectedDayKey());
 
   const prsAfter = via ? via.exercises.map((ex, ei) => getAllTimePR(via.id, ei)) : [];
   const newPRs = [];
@@ -2878,8 +2993,14 @@ document.addEventListener('keydown', (e) => {
 // Prevent pull-to-refresh on mobile when scrolling timer
 document.getElementById('timerOverlay').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 
+// Cada pulsación en pesos, reps o notas va al borrador (onchange solo salta al salir del campo).
+document.getElementById('exerciseList').addEventListener('input', e => {
+  if (e.target.matches('.set-input, .exercise-comment')) saveDraft();
+});
+
 // Init
 autoMigrateExercises();
+promotePastDrafts();
 render();
 switchTab('workout');
 
