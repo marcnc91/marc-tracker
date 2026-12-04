@@ -1081,7 +1081,6 @@ input.file-input-hidden { display: none; }
     <div id="logReminder"></div>
     <div id="workoutWeightBar"></div>
     <div id="weekOverview"></div>
-    <div id="semaforoCard"></div>
     <div class="session-select-wrap" id="sessionSelector"></div>
     <div id="exerciseList"></div>
     <div class="save-bar" id="saveBar" style="display:none;">
@@ -2815,7 +2814,8 @@ function renderDiet() {
 // PROGRESS & HISTORY
 
 function renderProgress() {
-  let html = renderGoalCard();
+  // El semáforo resume toda la fase (no cambia de un entreno a otro): vive aquí, arriba de Progreso.
+  let html = '<div id="semaforoCard"></div>' + renderGoalCard();
   html += `<div class="segmented">
     <button class="filter-btn active" id="pt-resumen" onclick="switchProgressView('resumen')">Resumen</button>
     <button class="filter-btn" id="pt-ejercicios" onclick="switchProgressView('ejercicios')">Ejercicios</button>
@@ -2824,6 +2824,7 @@ function renderProgress() {
   </div><div id="progressContent"></div>
   <button class="share-btn" onclick="shareProgress()">📤 Compartir mi progreso</button>`;
   document.getElementById('historyInner').innerHTML = html;
+  renderSemaforo();
   switchProgressView('resumen');
 }
 
