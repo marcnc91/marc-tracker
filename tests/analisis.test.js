@@ -80,7 +80,9 @@ test('molestias en notas del día: un solo aviso aparte, no uno por ejercicio', 
 test('el texto para la IA pide 3-5 puntos para principiante, no un repaso ejercicio a ejercicio', () => {
   const prompt = A.buildPrompt(A.analyze({}), {});
   assert.match(prompt, /principiante/);
-  assert.match(prompt, /entre 3 y 5 puntos/);
+  assert.match(prompt, /3-5 puntos en total/);
+  assert.match(prompt, /luz del semáforo que NO esté en verde/);
+  assert.match(prompt, /deberes concretos/);
   assert.match(prompt, /NO repases ejercicio por ejercicio/);
-  assert.match(prompt, /Máximo 120 palabras/);
+  assert.match(prompt, /Máximo 160 palabras/);
 });

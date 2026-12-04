@@ -300,6 +300,64 @@
     return row;
   }
 
+  // ── Por qué y qué hacer ────────────────────────────────────────────
+  // Para cada luz que no está en verde: la causa probable, qué hacer y, como la causa
+  // muchas veces no se ve en los datos, qué revisar (alimentación, sueño, cómo se mide…).
+  const PESARSE = 'Pésate siempre igual: al levantarte, después de ir al baño y antes de comer o beber.';
+  const MEDIRSE = 'Mídete siempre igual: por la mañana, en ayunas, a la altura del ombligo y sin apretar la cinta. Repite la medida en 2-3 días antes de cambiar nada.';
+  function consejo(row, phase) {
+    const def = phase.tipo === 'definicion';
+    if (row.color === 'gray') {
+      const hacer = { peso: 'Pésate al menos 4-5 días por semana, al levantarte.', cintura: 'Mídete la cintura una vez por semana (botón Medidas), siempre el mismo día.', fuerza: 'Apunta peso y repeticiones de cada serie en todos los entrenos.' }[row.key];
+      return { porque: 'Aún no hay datos suficientes para valorarlo.', hacer: [hacer], revisar: [] };
+    }
+    if (row.color === 'green') return null;
+    const g = (row.objetivo || {});
+    const alto = row.value > (g.max != null ? g.max : Infinity);
+    if (row.key === 'peso') {
+      if (!def && alto) return {
+        porque: `Ganas peso más rápido de lo previsto (${row.rangoTexto}): lo que pasa de ahí suele ser grasa, no músculo.`,
+        hacer: ['Quita unas 150-200 kcal al día: por ejemplo, menos aceite al cocinar o media ración menos de arroz o pasta en la cena.'],
+        revisar: ['¿Comes fuera del plan algunos días (fin de semana, picoteo, bebidas, salsas)?', PESARSE, '¿Has tomado más sal o carbohidratos estos días? Retienen agua y suben la báscula sin ser grasa.'],
+      };
+      if (!def) return {
+        porque: `Casi no ganas peso (${row.rangoTexto}): sin comer un poco más de lo que gastas cuesta ganar músculo.`,
+        hacer: ['Añade unas 150-200 kcal al día: un puñado de frutos secos, un plátano o más arroz en una comida.'],
+        revisar: ['¿Llegas cada día a las kcal del plan o te saltas comidas?', '¿Te mueves más de lo normal (más pasos, deporte, trabajo físico)?', PESARSE],
+      };
+      if (alto) return {
+        porque: `Bajas más despacio de lo previsto (${row.rangoTexto}).`,
+        hacer: ['Quita unas 150-200 kcal al día o añade 2.000-3.000 pasos diarios.'],
+        revisar: ['¿Pesas las raciones o vas a ojo? El aceite, las salsas y las bebidas cuentan.', '¿Picoteas entre horas o los fines de semana?', PESARSE],
+      };
+      return {
+        porque: `Bajas demasiado rápido (${row.rangoTexto}): así es fácil perder músculo y fuerza.`,
+        hacer: ['Añade unas 150-200 kcal al día, mejor de carbohidratos antes y después de entrenar.'],
+        revisar: [`¿Llegas a la proteína del plan (${phase.prot} g al día)?`, '¿Cómo duermes y cómo vas de energía?'],
+      };
+    }
+    if (row.key === 'cintura') {
+      if (!def) return {
+        porque: `La cintura sube más de lo previsto (${row.rangoTexto} en la fase): parte de lo que ganas puede ser grasa.`,
+        hacer: ['Si el peso también va por encima del rango, quita unas 150-200 kcal al día. Si el peso va bien, de momento solo vigílalo.'],
+        revisar: [MEDIRSE, '¿Hinchazón o digestiones pesadas esos días? Pueden falsear la medida.'],
+      };
+      return {
+        porque: row.value > 0.3 ? 'La cintura sube aunque estás en definición.' : 'La cintura no baja (el objetivo en definición es bajar más de 0,3 cm).',
+        hacer: ['Si el peso tampoco baja al ritmo previsto, quita unas 150-200 kcal al día.'],
+        revisar: [MEDIRSE, '¿Hinchazón o digestiones pesadas esos días?'],
+      };
+    }
+    const quien = row.cuenta === 'subeOMantiene' ? 'mantienen o suben' : 'suben';
+    return {
+      porque: `Solo ${quien} ${row.cuentan} de ${row.total} ejercicios (objetivo: ${row.rangoTexto}).`,
+      hacer: def
+        ? ['En definición basta con mantener los pesos: no bajes la carga si puedes completar las repeticiones.']
+        : ['Acaba cada ejercicio con 1-2 repeticiones en reserva y, cuando completes todas, sube un poco el peso la siguiente vez.', 'Descansa 2-3 minutos entre series en los ejercicios grandes.'],
+      revisar: ['Sueño: ¿duermes 7 horas o más?', 'Lo que comes antes de entrenar: algo con carbohidratos y proteína 1-3 horas antes.', 'Estrés, cansancio o molestias: apúntalo en la nota del día para verlo luego.'],
+    };
+  }
+
   const VERDICT = {
     green: 'Vas acorde', amber: 'Revisar', red: 'Fuera de rango', gray: 'Datos insuficientes',
   };
@@ -310,6 +368,7 @@
     const phase = normalizePhase(phaseCfg);
     const th = thresholds || THRESHOLDS;
     const rows = [computeWeight(store, phase, th), computeWaist(store, phase, th), computeStrength(store, phase, th)].map(r => describe(r, phase));
+    rows.forEach(r => { r.consejo = consejo(r, phase); });
     const rated = rows.filter(r => r.color !== 'gray');
     const worst = rated.length ? rated.reduce((w, r) => (RANK[r.color] > RANK[w] ? r.color : w), 'green') : 'gray';
     const hoy = isDate(today) ? today : new Date().toISOString().slice(0, 10);
@@ -334,6 +393,7 @@
       color: result.veredicto.color,
       filas: result.filas.map(r => {
         const o = { metrica: r.label, color: r.color, valor: r.value, unidad: r.unit, valorTexto: r.valorTexto, rangoObjetivo: r.rangoTexto, frase: r.frase };
+        if (r.consejo) o.consejo = r.consejo;
         if (r.key === 'peso') { o.registros = r.registros; if (r.mediaActual != null) o.media7dActual = r.mediaActual; }
         if (r.key === 'cintura') { o.mediciones = r.mediciones; if (r.desde) Object.assign(o, { desde: r.desde, hasta: r.hasta, inicial: r.inicial, final: r.final }); o.otrasMedidas = r.otras; }
         if (r.key === 'fuerza') Object.assign(o, { cuenta: r.cuenta, suben: r.suben, mantienen: r.mantienen, bajan: r.bajan, ejercicios: r.ejercicios });
@@ -343,5 +403,5 @@
     };
   }
 
-  return { PHASE_KEY, DEFAULT_PHASE, THRESHOLDS, normalizePhase, classify, linreg, weightEntries, movingAverage, readMeasure, measureChanges, compute, summary, rangeText };
+  return { PHASE_KEY, DEFAULT_PHASE, THRESHOLDS, normalizePhase, consejo, classify, linreg, weightEntries, movingAverage, readMeasure, measureChanges, compute, summary, rangeText };
 });
