@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
@@ -511,6 +511,10 @@ input, textarea, select { font-size: 16px; font-family: inherit; }
   display: flex; justify-content: center;
   padding: 6px env(safe-area-inset-right, 0px) max(6px, env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px);
 }
+
+/* Mientras se escribe, el teclado tapa la barra: se oculta (como en las apps nativas).
+   Al ocultarla y volver a mostrarla, iOS la recoloca bien al cerrar el teclado. */
+body.kb-open .bottom-nav, body.kb-open .ai-chat-fab.visible { display: none; }
 
 .nav-item {
   flex: 1; max-width: 160px; display: flex; flex-direction: column; align-items: center;
@@ -3939,9 +3943,56 @@ function removeAiMsg(id) {
 })();
 
 // PWA: register proper Service Worker file for reliable offline support
+// iPhone (app en la pantalla de inicio): al cerrar el teclado, WebKit a veces deja la barra
+// de abajo donde estaba el teclado, a media pantalla. Se oculta mientras se escribe y, al
+// terminar, se recoloca según el alto real visible.
+const isTypingField = el => !!(el && el.matches && el.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit])'));
+function placeBottomBar() {
+  const nav = document.querySelector('.bottom-nav');
+  if (!nav) return;
+  const typing = isTypingField(document.activeElement);
+  document.body.classList.toggle('kb-open', typing);
+  const vv = window.visualViewport;
+  if (typing || !vv) { nav.style.transform = ''; return; }
+  // Si iOS se ha quedado con el alto de cuando estaba el teclado, la barra queda más arriba:
+  // se baja lo que falte hasta el borde real de la pantalla.
+  const gap = Math.round(vv.height + vv.offsetTop - window.innerHeight);
+  nav.style.transform = gap > 1 ? `translateY(${gap}px)` : '';
+}
+(function keepBottomBarInPlace() {
+  let t, raf;
+  const later = () => { clearTimeout(t); t = setTimeout(() => { placeBottomBar(); window.scrollTo(window.scrollX, window.scrollY); placeBottomBar(); }, 150); };
+  const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(placeBottomBar); };
+  document.addEventListener('focusin', placeBottomBar);
+  document.addEventListener('focusout', later);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', soon);
+    window.visualViewport.addEventListener('scroll', soon);
+  }
+  window.addEventListener('orientationchange', later);
+  window.addEventListener('pageshow', later);
+})();
+
+// Actualizaciones: en el iPhone la app puede quedarse abierta en segundo plano días enteros
+// sin recargar. Al volver a ella se busca versión nueva y, si la hay, se recarga sola
+// (salvo que se esté escribiendo; lo apuntado está en el borrador automático).
 if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false, pendingReload = false;
+  const reloadNow = () => {
+    if (reloading) return;
+    if (isTypingField(document.activeElement)) { pendingReload = true; return; }
+    reloading = true;
+    try { if (draftDirty) saveDraft(); } catch {}
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) reloadNow(); });
+  document.addEventListener('focusout', () => { if (pendingReload) setTimeout(reloadNow, 300); });
   navigator.serviceWorker.register('sw.js').then(reg => {
     reg.update();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
   }).catch(() => {});
 }
 </script>
