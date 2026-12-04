@@ -51,6 +51,12 @@
     return btoa(bin);
   }
 
+  function bytesToBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return typeof btoa === 'function' ? btoa(bin) : Buffer.from(bin, 'binary').toString('base64');
+  }
+
   function fromBase64(b64) {
     const bin = atob(b64.replace(/\s/g, ''));
     const bytes = new Uint8Array(bin.length);
@@ -114,6 +120,54 @@
         return { sha: data.sha, text: await raw.text() };
       },
 
+      // ── Ficheros binarios sueltos (fotos de progreso), en base64 ──
+      // [{ name, path, sha }] de una carpeta; [] si aún no existe.
+      async listDir(dir) {
+        const res = await request(`${API}/repos/${repo}/contents/${dir}`, { headers: headers(), cache: 'no-store' });
+        if (res.status === 404) return [];
+        if (!res.ok) throw new BackupError(describeStatus(res.status), res.status);
+        const data = await res.json();
+        return Array.isArray(data) ? data.filter(f => f.type === 'file').map(f => ({ name: f.name, path: f.path, sha: f.sha })) : [];
+      },
+
+      // { sha, b64 } o null si no existe
+      async getBinary(path) {
+        const url = `${API}/repos/${repo}/contents/${path}`;
+        const res = await request(url, { headers: headers(), cache: 'no-store' });
+        if (res.status === 404) return null;
+        if (!res.ok) throw new BackupError(describeStatus(res.status), res.status);
+        const data = await res.json();
+        if (data.encoding === 'base64' && data.content) return { sha: data.sha, b64: data.content.replace(/\s/g, '') };
+        const raw = await request(url, { headers: headers({ Accept: 'application/vnd.github.raw+json' }), cache: 'no-store' });
+        if (!raw.ok) throw new BackupError(describeStatus(raw.status), raw.status);
+        return { sha: data.sha, b64: bytesToBase64(new Uint8Array(await raw.arrayBuffer())) };
+      },
+
+      // Sube (o sustituye) un fichero binario. Si ya existía y no se sabe su sha, lo pide y reintenta.
+      async putBinary(path, b64, sha, message) {
+        const url = `${API}/repos/${repo}/contents/${path}`;
+        const put = s => request(url, {
+          method: 'PUT', headers: headers({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(Object.assign({ message, content: b64 }, s ? { sha: s } : {})),
+        });
+        let res = await put(sha);
+        if (res.status === 422 || res.status === 409) {
+          const cur = await request(url, { headers: headers(), cache: 'no-store' });
+          if (cur.ok) res = await put((await cur.json()).sha);
+        }
+        if (!res.ok) throw new BackupError(describeStatus(res.status), res.status);
+        return (await res.json()).content.sha;
+      },
+
+      // Borra un fichero; si ya no estaba, no es error.
+      async deleteFile(path, sha, message) {
+        const res = await request(`${API}/repos/${repo}/contents/${path}`, {
+          method: 'DELETE', headers: headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ message, sha }),
+        });
+        if (res.status === 404) return;
+        if (!res.ok) throw new BackupError(describeStatus(res.status), res.status);
+      },
+
       // Devuelve el sha nuevo
       async putFile(text, sha, message) {
         const body = { message, content: toBase64(text) };
@@ -153,5 +207,5 @@
     return { result: 'uploaded', state: { hash: h, sha: newSha, at: (now || new Date()).toISOString(), count } };
   }
 
-  return { FILE_PATH, snapshot, serialize, hash, toBase64, fromBase64, normalizeRepo, client, sync, BackupError };
+  return { FILE_PATH, bytesToBase64, snapshot, serialize, hash, toBase64, fromBase64, normalizeRepo, client, sync, BackupError };
 });

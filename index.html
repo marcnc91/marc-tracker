@@ -1009,6 +1009,23 @@ input.file-input-hidden { display: none; }
 }
 .sem-medidas-btn:active { transform: scale(0.98); opacity: 0.85; }
 .sem-medidas-btn .sub { font-size: 12px; font-weight: 500; color: var(--text2); }
+.sem-actions { display: flex; gap: 8px; margin-top: 10px; }
+.sem-actions .sem-medidas-btn { margin-top: 0; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
+.fotos-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+.foto-slot { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; background: var(--fill); overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--tint); font-size: 13px; font-weight: 600; cursor: pointer; border: none; padding: 0; }
+.foto-slot .plus { font-size: 26px; line-height: 1; }
+.foto-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.foto-slot .pose { position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 10px; }
+.foto-del { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 13px; border: none;
+  background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; z-index: 1; }
+.foto-input { display: none; }
+.fotos-section-title { font-size: 13px; color: var(--text2); margin: 0 4px 8px; text-transform: uppercase; letter-spacing: 0.02em; }
+.fotos-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.fotos-compare select { width: 100%; padding: 9px 8px; border-radius: 10px; border: none; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 600; }
+.fotos-compare .foto-slot { cursor: zoom-in; color: var(--text3); font-weight: 500; }
+.fotos-status { font-size: 12px; color: var(--text3); text-align: center; margin: 4px 0 12px; }
 .medidas-prev { font-size: 12px; color: var(--text3); margin: 4px 4px 0; text-align: center; }
 .phase-form input { width: 100%; min-width: 0; }
 .phase-form input[type="date"] { min-height: 46px; }
@@ -1183,6 +1200,23 @@ input.file-input-hidden { display: none; }
   <div class="ai-chat-input-row">
     <input class="ai-chat-input" id="aiChatInput" enterkeyhint="send" placeholder="Cuántas kcal tiene...?" onkeydown="if(event.key==='Enter')sendAiMsg()">
     <button class="ai-chat-send" onclick="sendAiMsg()" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </div>
+</div>
+
+<div class="rm-calc-overlay" id="fotosOverlay" onclick="if(event.target===this) closeFotos()">
+  <div class="rm-calc-modal">
+    <div class="rm-calc-drag" data-sheet-handle>
+      <div class="sheet-grabber"></div>
+      <div class="rm-calc-header">
+        <h3>Fotos de progreso</h3>
+        <button class="rm-calc-close" onclick="closeFotos()" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+    <div class="rm-calc-sub">Mismo sitio, misma luz y misma ropa, por la mañana. Se guardan en tu móvil y, si tienes la copia automática, en tu repositorio privado de GitHub.</div>
+    <div class="phase-form" style="margin-bottom:12px"><div class="rm-calc-field full"><label for="ftFecha">Fecha</label><input type="date" id="ftFecha" onchange="renderFotos()"></div></div>
+    <div class="fotos-slots" id="fotosSlots"></div>
+    <div class="fotos-status" id="fotosStatus"></div>
+    <div id="fotosCompare"></div>
   </div>
 </div>
 
@@ -3152,8 +3186,9 @@ function renderSemaforo() {
     <div class="sem-verdict"><span class="sem-verdict-pill ${v.color}">${v.texto}</span><span class="sem-days">${days}</span></div>
     ${missing}
     ${semaforoChartSvg(res)}
-    ${medidasButton()}
+    <div class="sem-actions">${medidasButton()}${fotosButton()}</div>
   </div>`;
+  refreshFotosButton();
 }
 
 // MEDIDAS: se guardan en 'medidas-AAAA-MM-DD' (texto, en cm), que es lo que lee el semáforo.
@@ -3168,7 +3203,7 @@ function medidasDates() {
 }
 function medidasButton() {
   const last = medidasDates().filter(d => { const m = getStorage('medidas-' + d); return m && MEDIDAS_FIELDS.some(f => parseFloat(m[f.id]) > 0); }).pop();
-  return `<button class="sem-medidas-btn" onclick="openMedidas()">📏 Apuntar medidas<span class="sub">${last ? 'Última: ' + formatSessionDate(last) : 'Aún no hay ninguna'}</span></button>`;
+  return `<button class="sem-medidas-btn" onclick="openMedidas()">📏 Medidas<span class="sub">${last ? 'Última: ' + formatSessionDate(last) : 'Aún no hay ninguna'}</span></button>`;
 }
 function renderMedidasForm(date) {
   const m = getStorage('medidas-' + date) || {};
@@ -3203,6 +3238,238 @@ function saveMedidas() {
   closeMedidas();
   showToast('Medidas guardadas');
   renderSemaforo();
+}
+
+// ─── FOTOS DE PROGRESO ───────────────────────────────────────────────
+// Se guardan en el móvil (IndexedDB: no caben en localStorage), reducidas a 1600 px en JPEG.
+// Con la copia automática activada, cada foto se sube aparte a fotos/AAAA-MM-DD-pose.jpg en el
+// mismo repositorio privado (no van dentro del JSON de la copia) y se descargan al restaurar.
+const FOTO_POSES = [{ id: 'frente', label: 'Frente' }, { id: 'lado', label: 'Lado' }, { id: 'espalda', label: 'Espalda' }];
+const FOTOS_DIR = 'fotos';
+const FOTOS_PENDING_DELETE = 'fotos-borrar-pendiente';
+let fotosDbP = null;
+let fotoUrls = [];
+let fotosCompare = { pose: 'frente', a: null, b: null };
+
+function fotosDb() {
+  if (!fotosDbP) fotosDbP = new Promise((res, rej) => {
+    const req = indexedDB.open('marc-tracker-fotos', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('fotos', { keyPath: 'key' });
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+  return fotosDbP;
+}
+function fotosReq(mode, fn) {
+  return fotosDb().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('fotos', mode);
+    const req = fn(tx.objectStore('fotos'));
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error);
+  }));
+}
+const fotoKey = (date, pose) => `${date}-${pose}`;
+const fotoGetAll = () => fotosReq('readonly', st => st.getAll()).then(a => a || []);
+const fotoPut = rec => fotosReq('readwrite', st => st.put(rec));
+const fotoDel = key => fotosReq('readwrite', st => st.delete(key));
+
+// Reduce la foto (la del iPhone puede pesar 3-5 MB) a 1600 px de lado mayor, JPEG ~0,82.
+function compressFoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error('No se pudo procesar la foto')), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Formato de imagen no compatible')); };
+    img.src = url;
+  });
+}
+function blobToBase64(blob) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1]);
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+function base64ToBlob(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: 'image/jpeg' });
+}
+function fotoObjectUrl(blob) { const u = URL.createObjectURL(blob); fotoUrls.push(u); return u; }
+function releaseFotoUrls() { fotoUrls.forEach(u => URL.revokeObjectURL(u)); fotoUrls = []; }
+
+let fotosSummary = null; // { count, last } para el botón, sin abrir la base de datos en cada render
+function fotosButton() {
+  const sub = !fotosSummary ? '&nbsp;' : fotosSummary.last ? 'Última: ' + formatSessionDate(fotosSummary.last) : 'Aún no hay ninguna';
+  return `<button class="sem-medidas-btn" onclick="openFotos()">📷 Fotos<span class="sub" id="fotosBtnSub">${sub}</span></button>`;
+}
+function refreshFotosButton() {
+  if (!window.indexedDB) return;
+  fotoGetAll().then(all => {
+    const dates = all.map(r => r.date).sort();
+    fotosSummary = { count: all.length, last: dates.pop() || null };
+    const el = document.getElementById('fotosBtnSub');
+    if (el) el.textContent = fotosSummary.last ? 'Última: ' + formatSessionDate(fotosSummary.last) : 'Aún no hay ninguna';
+  }).catch(() => {});
+}
+
+function openFotos() {
+  if (!window.indexedDB) { showToast('Este navegador no permite guardar fotos'); return; }
+  document.getElementById('ftFecha').value = toLocalDateStr(new Date());
+  fotosCompare = { pose: fotosCompare.pose, a: null, b: null };
+  renderFotos();
+  presentLayer(document.getElementById('fotosOverlay'));
+  if (isCloudBackupConfigured()) downloadMissingFotos().then(n => { if (n) renderFotos(); });
+}
+function closeFotos() {
+  dismissLayer(document.getElementById('fotosOverlay'));
+  setTimeout(releaseFotoUrls, 600);
+}
+
+async function renderFotos() {
+  const date = document.getElementById('ftFecha').value;
+  const all = await fotoGetAll().catch(() => []);
+  releaseFotoUrls();
+  const byKey = Object.fromEntries(all.map(r => [r.key, r]));
+  document.getElementById('fotosSlots').innerHTML = FOTO_POSES.map(p => {
+    const rec = date && byKey[fotoKey(date, p.id)];
+    const input = `<input class="foto-input" type="file" accept="image/*" id="ftIn_${p.id}" onchange="onFotoPicked('${p.id}', this)">`;
+    if (!rec) return `<label class="foto-slot" for="ftIn_${p.id}"><span class="plus">+</span>${p.label}${input}</label>`;
+    return `<label class="foto-slot" for="ftIn_${p.id}"><img src="${fotoObjectUrl(rec.blob)}" alt="${p.label}"><span class="pose">${p.label}</span>${input}
+      <button class="foto-del" onclick="event.preventDefault(); deleteFoto('${p.id}')" aria-label="Borrar foto">✕</button></label>`;
+  }).join('');
+  const pending = all.filter(r => !r.sha).length;
+  document.getElementById('fotosStatus').textContent = !all.length ? 'Toca un hueco para hacer la foto o elegirla de la galería.'
+    : !isCloudBackupConfigured() ? 'Solo en este móvil: activa la copia automática en Progreso para guardarlas también en GitHub.'
+    : pending ? `${pending} ${pending === 1 ? 'foto pendiente' : 'fotos pendientes'} de subir a GitHub` : '✓ Todas copiadas en GitHub';
+  renderFotosCompare(all);
+}
+
+function renderFotosCompare(all) {
+  const box = document.getElementById('fotosCompare');
+  const pose = fotosCompare.pose;
+  const dates = all.filter(r => r.pose === pose).map(r => r.date).sort();
+  if (all.length < 2) { box.innerHTML = ''; return; }
+  const a = dates.includes(fotosCompare.a) ? fotosCompare.a : dates[0];
+  const b = dates.includes(fotosCompare.b) ? fotosCompare.b : dates[dates.length - 1];
+  const opts = sel => dates.map(d => `<option value="${d}"${d === sel ? ' selected' : ''}>${formatSessionDate(d)}</option>`).join('');
+  const pic = d => {
+    const rec = d && all.find(r => r.date === d && r.pose === pose);
+    return rec ? `<button class="foto-slot" onclick="viewFoto('${rec.key}')"><img src="${fotoObjectUrl(rec.blob)}" alt="${formatSessionDate(d)}"></button>`
+      : `<div class="foto-slot">Sin foto</div>`;
+  };
+  box.innerHTML = `<div class="fotos-section-title">Comparar</div>
+    <div class="segmented" style="margin-bottom:10px">${FOTO_POSES.map(p => `<button class="filter-btn${p.id === pose ? ' active' : ''}" onclick="fotosCompare.pose='${p.id}'; renderFotos()">${p.label}</button>`).join('')}</div>
+    ${dates.length ? `<div class="fotos-compare">
+      <select aria-label="Antes" onchange="fotosCompare.a=this.value; renderFotos()">${opts(a)}</select>
+      <select aria-label="Después" onchange="fotosCompare.b=this.value; renderFotos()">${opts(b)}</select>
+      ${pic(a)}${pic(b)}
+    </div>` : `<div class="fotos-status">Aún no hay fotos de ${pose}.</div>`}`;
+}
+
+async function viewFoto(key) {
+  const rec = (await fotoGetAll()).find(r => r.key === key);
+  if (!rec) return;
+  const label = (FOTO_POSES.find(p => p.id === rec.pose) || {}).label || '';
+  document.getElementById('exImgTitle').textContent = `${label} · ${formatSessionDate(rec.date)}`;
+  const pic = document.getElementById('exImgPic');
+  pic.src = fotoObjectUrl(rec.blob); pic.alt = label;
+  presentLayer(document.getElementById('exImgOverlay'));
+}
+
+async function onFotoPicked(pose, input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  const date = document.getElementById('ftFecha').value;
+  if (!file || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  try {
+    const blob = await compressFoto(file);
+    const key = fotoKey(date, pose);
+    const prev = (await fotoGetAll()).find(r => r.key === key);
+    await fotoPut({ key, date, pose, blob, sha: null, remoteSha: prev ? (prev.sha || prev.remoteSha || null) : null, savedAt: new Date().toISOString() });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    showToast('Foto guardada');
+    await renderFotos();
+    refreshFotosButton();
+    uploadPendingFotos().then(() => renderFotos());
+  } catch (e) {
+    showToast('Error: ' + (e.message || 'no se pudo guardar la foto'));
+  }
+}
+
+async function deleteFoto(pose) {
+  const date = document.getElementById('ftFecha').value;
+  const key = fotoKey(date, pose);
+  const rec = (await fotoGetAll()).find(r => r.key === key);
+  if (!rec || !confirm('¿Borrar esta foto? También se borrará de GitHub.')) return;
+  await fotoDel(key);
+  const sha = rec.sha || rec.remoteSha;
+  if (sha) {
+    const pend = getStorage(FOTOS_PENDING_DELETE) || [];
+    pend.push({ path: `${FOTOS_DIR}/${key}.jpg`, sha });
+    localStorage.setItem(FOTOS_PENDING_DELETE, JSON.stringify(pend));
+  }
+  showToast('Foto borrada');
+  await renderFotos();
+  refreshFotosButton();
+  uploadPendingFotos();
+}
+
+// Sube las fotos nuevas y aplica los borrados pendientes. Sin conexión, se reintenta en la
+// siguiente copia automática.
+let fotosSyncing = null;
+function uploadPendingFotos() {
+  if (!isCloudBackupConfigured() || !window.indexedDB) return Promise.resolve();
+  if (fotosSyncing) return fotosSyncing;
+  fotosSyncing = (async () => {
+    const gh = cloudClient();
+    let pend = getStorage(FOTOS_PENDING_DELETE) || [];
+    for (const d of pend.slice()) {
+      try { await gh.deleteFile(d.path, d.sha, 'Borrar foto ' + d.path.slice(FOTOS_DIR.length + 1)); pend = pend.filter(x => x !== d); }
+      catch (e) { if (e.status === 409 || e.status === 422) pend = pend.filter(x => x !== d); else break; }
+    }
+    localStorage.setItem(FOTOS_PENDING_DELETE, JSON.stringify(pend));
+    for (const rec of (await fotoGetAll()).filter(r => !r.sha)) {
+      try {
+        const sha = await gh.putBinary(`${FOTOS_DIR}/${rec.key}.jpg`, await blobToBase64(rec.blob), rec.remoteSha, 'Foto ' + rec.key);
+        await fotoPut(Object.assign({}, rec, { sha, remoteSha: sha }));
+      } catch (e) { break; }
+    }
+  })().finally(() => { fotosSyncing = null; });
+  return fotosSyncing;
+}
+
+// Descarga de GitHub las fotos que no estén en este móvil (móvil nuevo o datos borrados).
+async function downloadMissingFotos() {
+  if (!isCloudBackupConfigured() || !window.indexedDB) return 0;
+  try {
+    const gh = cloudClient();
+    const local = Object.fromEntries((await fotoGetAll()).map(r => [r.key, r]));
+    const deleting = new Set((getStorage(FOTOS_PENDING_DELETE) || []).map(d => d.path));
+    let n = 0;
+    for (const f of await gh.listDir(FOTOS_DIR)) {
+      const m = /^(\d{4}-\d{2}-\d{2})-(frente|lado|espalda)\.jpg$/.exec(f.name);
+      if (!m || deleting.has(f.path)) continue;
+      const key = fotoKey(m[1], m[2]);
+      if (local[key] && (local[key].sha === f.sha || !local[key].sha)) continue;
+      const got = await gh.getBinary(f.path);
+      if (!got) continue;
+      await fotoPut({ key, date: m[1], pose: m[2], blob: base64ToBlob(got.b64), sha: got.sha, remoteSha: got.sha, savedAt: new Date().toISOString() });
+      n++;
+    }
+    if (n) refreshFotosButton();
+    return n;
+  } catch (e) { return 0; }
 }
 
 function toggleSemaforo() {
@@ -3621,6 +3888,8 @@ enableSheetDrag(document.getElementById('rmCalcOverlay'), document.querySelector
 enableSheetDrag(document.getElementById('exHistOverlay'), document.querySelector('#exHistOverlay .rm-calc-modal'), () => closeExHistory());
 enableSheetDrag(document.getElementById('exImgOverlay'), document.querySelector('#exImgOverlay .rm-calc-modal'), () => closeExImage());
 enableSheetDrag(document.getElementById('phaseOverlay'), document.querySelector('#phaseOverlay .rm-calc-modal'), () => closePhaseConfig());
+enableSheetDrag(document.getElementById('medidasOverlay'), document.querySelector('#medidasOverlay .rm-calc-modal'), () => closeMedidas());
+enableSheetDrag(document.getElementById('fotosOverlay'), document.querySelector('#fotosOverlay .rm-calc-modal'), () => closeFotos());
 
 // Hairline under the nav bar only when content scrolls beneath it
 const appHeader = document.getElementById('appHeader');
@@ -3790,6 +4059,7 @@ async function runCloudBackup({ manual = false } = {}) {
     try {
       const { result, state } = await BackupLib.sync({ entries: localEntries(), isBackupKey, state: st, gh: cloudClient() });
       setCloudBackupState(Object.assign({}, state, { error: null, checkedAt: new Date().toISOString() }));
+      uploadPendingFotos();
       if (manual) showToast(result === 'uploaded' ? 'Copia subida a GitHub' : result === 'empty' ? 'No hay datos que copiar' : 'La copia ya está al día');
     } catch (e) {
       setCloudBackupState(Object.assign({}, st, { error: e.message || 'Error desconocido', checkedAt: new Date().toISOString() }));
@@ -3861,6 +4131,7 @@ async function connectCloudBackup() {
   }
   showToast('Copia automática activada');
   await runCloudBackup();
+  downloadMissingFotos();
 }
 
 async function restoreCloudBackup({ skipConfirm = false } = {}) {
@@ -3874,6 +4145,7 @@ async function restoreCloudBackup({ skipConfirm = false } = {}) {
   if (!skipConfirm && !confirm(`Se importarán ${keys.length} registros desde GitHub. Los registros de los mismos días se sustituyen; el resto se mantiene.\n\n¿Continuar?`)) return;
   keys.forEach(k => setStorage(k, data[k]));
   showToast(`${keys.length} registros restaurados`);
+  downloadMissingFotos().then(n => { if (n) showToast(`${n} ${n === 1 ? 'foto recuperada' : 'fotos recuperadas'} de GitHub`); });
   render();
   const histTab = document.querySelector('.nav-item[data-tab="history"]');
   if (histTab && histTab.classList.contains('active')) renderProgress();
