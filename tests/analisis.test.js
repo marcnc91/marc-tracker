@@ -48,11 +48,20 @@ test('el texto para la IA incluye cargas, RIR y notas', () => {
   assert.match(prompt, /hipertrofia desde 2026-11-27/);
   assert.match(prompt, /2026-11-28: 40×10 → e1RM 53\.3 · RIR 1/);
   assert.match(prompt, /nota: "Buena conexión"/);
-  assert.match(prompt, /## Notas del día\n- 2026-11-28 \(VIA 2 Pecho\): "Entreno con prisa"/);
+  assert.match(prompt, /## Notas y valoración del día \(1 = muy mal, 5 = genial\)\n- 2026-11-28 \(VIA 2 Pecho\): "Entreno con prisa"/);
 });
 
 test('sin datos no falla', () => {
   const r = A.analyze({});
   assert.equal(r.ejercicios.length, 0);
   assert.doesNotThrow(() => A.buildPrompt(r, {}));
+});
+
+test('valoración del día: se recoge aunque no haya nota y llega al texto para la IA', () => {
+  const s = store([['2026-11-28', [ex('contractora', [[40, 10]])], 'Buen día']]);
+  s['workout-2026-11-28'].rating = 4;
+  s['workout-2026-11-29'] = { date: '2026-11-29', rest: true, sessionId: 'rest', rating: 2 };
+  s['workout-2026-11-30'] = { date: '2026-11-30', rest: true, sessionId: 'rest', rating: 9 }; // fuera de escala: se ignora
+  const r = A.analyze(s, { desde: '2026-11-27' });
+  assert.deepEqual(r.notasDia.map(n => [n.date, n.valoracion, n.nota]), [['2026-11-28', 4, 'Buen día'], ['2026-11-29', 2, '']]);
 });
