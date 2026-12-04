@@ -47,6 +47,11 @@
   --series-5: #e87ba4; --series-6: #008300; --series-7: #6250d6; --series-8: #e34948;
   --orange-bg: color-mix(in srgb, var(--orange) 12%, transparent);
   --red-bg: color-mix(in srgb, var(--red) 10%, transparent);
+  /* Semáforo: punto de color + texto legible sobre la tarjeta */
+  --sem-green: #34c759; --sem-green-text: #248a3d;
+  --sem-amber: #ff9f0a; --sem-amber-text: #a05a00;
+  --sem-red: #ff3b30;   --sem-red-text: #d70015;
+  --sem-gray: #c7c7cc;  --sem-gray-text: #8e8e93;
 
   --material: rgba(249,249,249,0.78);   /* bars */
   --material-thick: rgba(242,242,247,0.92);
@@ -94,6 +99,10 @@
     --shadow-lg: 0 10px 40px rgba(0,0,0,0.5);
 
     --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    --sem-green: #30d158; --sem-green-text: #30d158;
+    --sem-amber: #ff9f0a; --sem-amber-text: #ff9f0a;
+    --sem-red: #ff453a;   --sem-red-text: #ff6961;
+    --sem-gray: #48484a;  --sem-gray-text: #8d8d93;
     --series-5: #d55181; --series-6: #008300; --series-7: #9085e9; --series-8: #e66767;
   }
 }
@@ -209,6 +218,14 @@ input, textarea, select { font-size: 16px; font-family: inherit; }
   margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--text2);
 }
 .week-overview-bar.complete { color: var(--accent); background: var(--accent-bg); }
+/* Recordatorio de registro diario */
+.log-reminder { display: flex; align-items: center; gap: 10px; background: var(--tint-bg); border-radius: var(--radius); padding: 10px 8px 10px 14px; margin-bottom: 12px; }
+.log-reminder.missed { background: var(--orange-bg); }
+.log-reminder-text { flex: 1; font-size: 14px; line-height: 1.35; color: var(--text); min-width: 0; }
+.log-reminder-text b { font-weight: 600; }
+.log-reminder-btn { border: none; background: var(--tint); color: var(--on-color); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 16px; cursor: pointer; white-space: nowrap; }
+.log-reminder.missed .log-reminder-btn { background: var(--orange); }
+.log-reminder-x { border: none; background: none; color: var(--text3); font-size: 16px; width: 32px; height: 32px; border-radius: 16px; cursor: pointer; flex-shrink: 0; }
 .week-pips { display: flex; gap: 6px; }
 .week-pip {
   width: 24px; height: 24px; border-radius: 50%; background: var(--fill);
@@ -336,6 +353,10 @@ input, textarea, select { font-size: 16px; font-family: inherit; }
   resize: none; line-height: 1.35;
 }
 .exercise-comment::placeholder { color: var(--text3); }
+.day-note-card .exercise-name { margin-bottom: 2px; }
+.day-note-card .exercise-comment { min-height: 76px; font-size: 15px; }
+.rest-note { text-align: left; margin: 16px 0 0; }
+.history-note { font-size: 13px; color: var(--text2); margin-top: 6px; line-height: 1.4; font-style: italic; }
 .exercise-comment:focus { outline: none; box-shadow: 0 0 0 2px var(--tint); }
 
 .exercise-card.cardio { box-shadow: inset 3px 0 0 var(--green); }
@@ -905,6 +926,77 @@ input.file-input-hidden { display: none; }
 .ws-label { color: var(--text2); }
 .ws-val { font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* ─── Semáforo de progreso ──────────────────────────── */
+.sem-card { background: var(--bg2); border-radius: var(--radius); padding: 14px 16px 12px; margin-bottom: 14px; }
+.sem-head { display: flex; align-items: center; gap: 8px; }
+.sem-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sem-phase { font-size: 12px; font-weight: 600; color: var(--text2); background: var(--fill); padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+.sem-icon-btn { border: none; background: var(--fill); color: var(--text2); width: 32px; height: 32px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.sem-icon-btn svg { width: 17px; height: 17px; }
+.sem-icon-btn:active { opacity: 0.6; }
+.sem-dots { display: inline-flex; gap: 4px; }
+.sem-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sem-gray); flex-shrink: 0; }
+.sem-dot.green { background: var(--sem-green); } .sem-dot.amber { background: var(--sem-amber); } .sem-dot.red { background: var(--sem-red); }
+.sem-rows { margin-top: 8px; }
+.sem-row { display: grid; grid-template-columns: 14px 1fr auto; gap: 2px 10px; align-items: baseline; padding: 10px 0; border-bottom: 0.5px solid var(--separator); }
+.sem-row .sem-dot { width: 12px; height: 12px; align-self: center; }
+.sem-row-name { font-size: 15px; font-weight: 600; color: var(--text); }
+.sem-row-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.sem-row-val.green { color: var(--sem-green-text); } .sem-row-val.amber { color: var(--sem-amber-text); } .sem-row-val.red { color: var(--sem-red-text); } .sem-row-val.gray { color: var(--sem-gray-text); }
+.sem-row-sub { grid-column: 2 / 4; font-size: 13px; color: var(--text2); line-height: 1.35; }
+.sem-row-range { grid-column: 2 / 4; font-size: 12px; color: var(--text3); font-variant-numeric: tabular-nums; }
+.sem-verdict { display: flex; align-items: center; gap: 10px; padding: 12px 0 4px; }
+.sem-verdict-pill { font-size: 15px; font-weight: 700; padding: 5px 12px; border-radius: 20px; color: var(--text); background: var(--fill); }
+.sem-verdict-pill.green { color: var(--sem-green-text); background: color-mix(in srgb, var(--sem-green) 16%, transparent); }
+.sem-verdict-pill.amber { color: var(--sem-amber-text); background: color-mix(in srgb, var(--sem-amber) 18%, transparent); }
+.sem-verdict-pill.red { color: var(--sem-red-text); background: color-mix(in srgb, var(--sem-red) 14%, transparent); }
+.sem-days { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sem-note { font-size: 12px; color: var(--text3); line-height: 1.4; margin-top: 4px; }
+.sem-chart { margin-top: 10px; }
+.sem-chart-title { font-size: 13px; color: var(--text2); font-weight: 500; }
+.sem-band { fill: color-mix(in srgb, var(--sem-green) 18%, transparent); stroke: none; }
+.sem-band-edge { stroke: color-mix(in srgb, var(--sem-green) 55%, transparent); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+.sem-raw { fill: var(--text3); opacity: 0.45; }
+.sem-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--text3); margin-top: 2px; }
+.sem-legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.sem-collapsed .sem-rows, .sem-collapsed .sem-chart, .sem-collapsed .sem-note { display: none; }
+.sem-collapsed .sem-verdict { padding-bottom: 0; }
+.sem-chev { transition: transform 200ms var(--ease-out); }
+.sem-collapsed .sem-chev { transform: rotate(-90deg); }
+.phase-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.phase-form .rm-calc-field input, .phase-form .rm-calc-field select { font-size: 17px; padding: 11px 10px; }
+.phase-form .rm-calc-field select { width: 100%; border-radius: var(--radius-sm); border: none; background: var(--fill); color: var(--text); font-weight: 600; text-align: center; appearance: none; -webkit-appearance: none; }
+.phase-form .full { grid-column: 1 / -1; }
+.phase-form > * { min-width: 0; }
+.phase-form input { width: 100%; min-width: 0; }
+.phase-form input[type="date"] { min-height: 46px; }
+
+/* ─── Análisis de progreso ──────────────────────────── */
+.ana-range { margin-bottom: 12px; }
+.ana-ai { background: var(--bg2); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+.ana-ai-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.ana-ai-sub { font-size: 13px; color: var(--text2); line-height: 1.4; margin: 4px 0 12px; }
+.ana-ai-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ana-btn { flex: 1; min-width: 140px; border: none; border-radius: var(--radius-sm); padding: 11px 12px; font-size: 15px; font-weight: 600; cursor: pointer; background: var(--tint); color: var(--on-color); }
+.ana-btn.secondary { background: var(--fill); color: var(--tint); }
+.ana-btn:disabled { opacity: 0.5; cursor: default; }
+.ana-btn:active:not(:disabled) { transform: scale(0.97); }
+.ana-out { margin-top: 14px; font-size: 15px; line-height: 1.5; color: var(--text); user-select: text; -webkit-user-select: text; }
+.ana-out h4 { font-size: 15px; font-weight: 700; margin: 12px 0 4px; }
+.ana-out ul { padding-left: 20px; margin: 4px 0; }
+.ana-out p { margin: 6px 0; }
+.ana-out-meta { font-size: 12px; color: var(--text3); margin-top: 10px; }
+.ana-alerts { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 6px; }
+.ana-alert { font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 6px; background: var(--orange-bg); color: var(--orange); align-self: flex-start; }
+.ana-alert.facil { background: var(--accent-bg); color: var(--accent); }
+.ana-ses { font-size: 12px; color: var(--text2); line-height: 1.45; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.ana-ses div + div { margin-top: 2px; }
+.ana-ses .note { color: var(--text); font-style: italic; }
+.ana-notes { background: var(--bg2); border-radius: var(--radius); padding: 4px 16px; margin-bottom: 14px; }
+.ana-note { padding: 10px 0; border-bottom: 0.5px solid var(--separator); font-size: 14px; line-height: 1.4; }
+.ana-note:last-child { border-bottom: none; }
+.ana-note-date { font-size: 12px; color: var(--text3); }
+
 /* ─── Accessibility preferences ─────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .section.active, .history-detail.open, .set-check.done, .ai-chat-fab.visible { animation: none; }
@@ -944,8 +1036,10 @@ input.file-input-hidden { display: none; }
       <span id="workoutDateDisplay"></span>
       <button onclick="changeWorkoutDate(1)" aria-label="Día siguiente">&#8250;</button>
     </div>
+    <div id="logReminder"></div>
     <div id="workoutWeightBar"></div>
     <div id="weekOverview"></div>
+    <div id="semaforoCard"></div>
     <div class="session-select-wrap" id="sessionSelector"></div>
     <div id="exerciseList"></div>
     <div class="save-bar" id="saveBar" style="display:none;">
@@ -1077,6 +1171,30 @@ input.file-input-hidden { display: none; }
   </div>
 </div>
 
+<div class="rm-calc-overlay" id="phaseOverlay" onclick="if(event.target===this) closePhaseConfig()">
+  <div class="rm-calc-modal">
+    <div class="rm-calc-drag" data-sheet-handle>
+      <div class="sheet-grabber"></div>
+      <div class="rm-calc-header">
+        <h3>Fase actual</h3>
+        <button class="rm-calc-close" onclick="closePhaseConfig()" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+    <div class="rm-calc-sub">El semáforo solo mira los datos desde la fecha de inicio. Cámbialo en cada ronda.</div>
+    <div class="phase-form">
+      <div class="rm-calc-field full"><label for="phTipo">Tipo</label>
+        <select id="phTipo"><option value="hipertrofia">Hipertrofia</option><option value="definicion">Definición</option></select></div>
+      <div class="rm-calc-field"><label for="phInicio">Inicio</label><input type="date" id="phInicio"></div>
+      <div class="rm-calc-field"><label for="phObjetivo">Fecha objetivo</label><input type="date" id="phObjetivo"></div>
+      <div class="rm-calc-field full"><label for="phKcal">Kcal / día</label><input type="number" inputmode="numeric" id="phKcal"></div>
+      <div class="rm-calc-field"><label for="phProt">Proteína (g)</label><input type="number" inputmode="numeric" id="phProt"></div>
+      <div class="rm-calc-field"><label for="phCarb">Carbos (g)</label><input type="number" inputmode="numeric" id="phCarb"></div>
+      <div class="rm-calc-field"><label for="phFat">Grasa (g)</label><input type="number" inputmode="numeric" id="phFat"></div>
+    </div>
+    <button class="save-btn" onclick="savePhaseConfig()">Guardar fase</button>
+  </div>
+</div>
+
 <div class="rm-calc-overlay" id="rmCalcOverlay" onclick="if(event.target===this) closeRmCalc()">
   <div class="rm-calc-modal">
     <div class="rm-calc-drag" data-sheet-handle>
@@ -1107,6 +1225,8 @@ input.file-input-hidden { display: none; }
 
 <script src="exercises.js"></script>
 <script src="backup.js"></script>
+<script src="semaforo.js"></script>
+<script src="analisis.js"></script>
 <script>
 const GOAL = {
   ronda: 11, fase: 'Hipertrofia',
@@ -1304,6 +1424,7 @@ function changeWorkoutDate(delta) {
   selectedVia = null;
   document.getElementById('saveBar').style.display = 'none';
   renderWorkoutDateDisplay();
+  renderLogReminder();
   renderWorkoutWeightBar();
   renderWeekOverview();
   renderSessionSelector();
@@ -1946,7 +2067,8 @@ function renderExercises() {
     container.innerHTML = `<div class="empty-state">
       <div class="icon">😌</div>
       <p>${alreadySavedRest ? 'Día de descanso guardado.<br>Descansa bien, mañana toca entreno.' : 'Vas a registrar hoy como día de descanso.<br>Pulsa Guardar para confirmarlo.'}</p>
-    </div>`;
+    </div>
+    <div class="exercise-card day-note-card rest-note">${dayNoteField(savedWorkout)}</div>`;
     document.getElementById('saveBar').style.display = 'block';
     const btn = document.getElementById('saveBtn');
     if (btn) btn.textContent = alreadySavedRest ? '✓ Descanso guardado' : 'Guardar día de descanso';
@@ -2048,9 +2170,8 @@ function renderExercises() {
       html += `<div class="stall-alert">⚠ ${suggestion.reason}. Prueba: baja a ${Math.max(0, suggestion.mainWeight - ex.step * 2)}kg × ${ex.reps} reps completas y vuelve a subir progresivamente.</div>`;
     }
 
-    html += `<textarea class="exercise-comment" rows="1" placeholder="Notas..."
-        data-ex="${ei}">${saved && saved.comment ? saved.comment : ''}</textarea>
-    </div>`;
+    // Sin casilla de notas por ejercicio: las notas van en la "Nota del día".
+    html += `</div>`;
   });
 
   // Cardio post-entreno
@@ -2071,7 +2192,22 @@ function renderExercises() {
     </button>
   </div>`;
 
+  html += `<div class="exercise-card day-note-card">${dayNoteField(savedWorkout)}</div>`;
+
   container.innerHTML = html;
+}
+
+// Nota general del día (sueño, energía, molestias…). Se guarda como `note` en workout-AAAA-MM-DD
+// al pulsar Guardar, igual que el resto del entreno.
+function dayNoteField(savedWorkout) {
+  const note = savedWorkout && typeof savedWorkout.note === 'string' ? savedWorkout.note : '';
+  return `<div class="exercise-name">📝 Nota del día</div>
+    <div class="exercise-target">Cómo te has encontrado: sueño, energía, molestias, cambios de máquina… Se tiene en cuenta en el análisis.</div>
+    <textarea id="dayNote" class="exercise-comment" rows="3" placeholder="Escribe aquí…">${escapeHtml(note)}</textarea>`;
+}
+function readDayNote() {
+  const el = document.getElementById('dayNote');
+  return el ? el.value.trim() : '';
 }
 
 function onRirClick(btn) {
@@ -2244,6 +2380,7 @@ function onDailyWeightChange(val) {
   saveDailyWeight(workoutDateKey(), w);
   const el = document.getElementById('dwSaved');
   if (el) el.textContent = w > 0 ? '✓' : '';
+  renderSemaforo();
 }
 
 function onSetChange(input) {
@@ -2261,6 +2398,9 @@ function collectWorkoutData() {
   if (!selectedVia || selectedVia === 'rest' || selectedVia <= 0) return null;
   const via = PROGRAM.vias.find(v => v.id === selectedVia);
   if (!via) return null;
+  // Las notas por ejercicio ya no se editan; al volver a guardar un día se conservan las que hubiera.
+  const prev = getStorage('workout-' + getSelectedDayKey());
+  const prevExercises = prev && prev.viaId === via.id && Array.isArray(prev.exercises) ? prev.exercises : [];
   const exercises = via.exercises.map((ex, ei) => {
     const sets = [];
     for (let s = 0; s < ex.sets; s++) {
@@ -2273,20 +2413,28 @@ function collectWorkoutData() {
         done: checkBtn ? checkBtn.classList.contains('done') : false
       });
     }
-    const commentEl = document.querySelector(`textarea[data-ex="${ei}"]`);
+    const prevEx = prevExercises[ei];
+    const prevComment = prevEx && getSavedExerciseId(prevEx, prev.date) === resolveSlotExerciseId(via.id, ei) && prevEx.comment ? prevEx.comment : '';
     const rirBtn = document.querySelector(`.rir-btn.active[data-ex="${ei}"]`);
-    return { name: ex.name, originalName: ex.name, exerciseId: resolveSlotExerciseId(via.id, ei), mappedBy: 'app', target: `${ex.sets}×${ex.reps}`, sets, comment: commentEl ? commentEl.value : '', rir: rirBtn ? parseInt(rirBtn.dataset.rir) : null };
+    return { name: ex.name, originalName: ex.name, exerciseId: resolveSlotExerciseId(via.id, ei), mappedBy: 'app', target: `${ex.sets}×${ex.reps}`, sets, comment: prevComment, rir: rirBtn ? parseInt(rirBtn.dataset.rir) : null };
   });
 
   const cardioDone = getStorage('cardio-' + getSelectedDayKey()) || false;
-  return { date: getSelectedDayKey(), viaId: selectedVia, viaName: via.name + ' ' + via.subtitle, sessionId: selectedSession, exercises, cardio: cardioDone };
+  const out = { date: getSelectedDayKey(), viaId: selectedVia, viaName: via.name + ' ' + via.subtitle, sessionId: selectedSession, exercises, cardio: cardioDone };
+  const note = readDayNote();
+  if (note) out.note = note;
+  return out;
 }
 
 function saveWorkout() {
   if (selectedVia === 'rest') {
     const dayKey = getSelectedDayKey();
-    setStorage('workout-' + dayKey, { date: dayKey, rest: true, sessionId: 'rest' });
+    const restData = { date: dayKey, rest: true, sessionId: 'rest' };
+    const note = readDayNote();
+    if (note) restData.note = note;
+    setStorage('workout-' + dayKey, restData);
     showToast('Día de descanso guardado');
+    renderLogReminder();
     renderSessionSelector();
     renderWeekOverview();
     renderExercises();
@@ -2299,6 +2447,8 @@ function saveWorkout() {
   const data = collectWorkoutData();
   if (!data) return;
   setStorage('workout-' + getSelectedDayKey(), data);
+  renderSemaforo();
+  renderLogReminder();
 
   const prsAfter = via ? via.exercises.map((ex, ei) => getAllTimePR(via.id, ei)) : [];
   const newPRs = [];
@@ -2428,6 +2578,7 @@ function renderProgress() {
   html += `<div class="segmented">
     <button class="filter-btn active" id="pt-resumen" onclick="switchProgressView('resumen')">Resumen</button>
     <button class="filter-btn" id="pt-ejercicios" onclick="switchProgressView('ejercicios')">Ejercicios</button>
+    <button class="filter-btn" id="pt-analisis" onclick="switchProgressView('analisis')">Análisis</button>
     <button class="filter-btn" id="pt-registros" onclick="switchProgressView('registros')">Registros</button>
   </div><div id="progressContent"></div>
   <button class="share-btn" onclick="shareProgress()">📤 Compartir mi progreso</button>`;
@@ -2436,7 +2587,7 @@ function renderProgress() {
 }
 
 function switchProgressView(view) {
-  ['resumen','ejercicios','registros'].forEach(v => {
+  ['resumen','ejercicios','analisis','registros'].forEach(v => {
     const b = document.getElementById('pt-' + v);
     if (b) b.classList.toggle('active', v === view);
   });
@@ -2445,6 +2596,7 @@ function switchProgressView(view) {
   switch(view) {
     case 'resumen': c.innerHTML = buildSummaryView(); break;
     case 'ejercicios': c.innerHTML = buildExerciseView(); break;
+    case 'analisis': c.innerHTML = buildAnalysisView(); break;
     case 'registros': c.innerHTML = buildHistoryEntries(); break;
   }
 }
@@ -2659,6 +2811,338 @@ function exerciseChartSvg(hist) {
   return svg + `</svg>`;
 }
 
+// ─── Recordatorio de registro diario ─────────────────────────────
+// Sin servidor no hay notificaciones con la app cerrada: el aviso aparece al abrirla o volver a ella.
+// "Registrado" = existe workout-AAAA-MM-DD (entreno o descanso guardado).
+const LOG_REMINDER = {
+  desdeHora: 18,         // el aviso de hoy sale a partir de esta hora
+  revisarAyer: true,     // avisa también si ayer quedó sin registrar
+};
+const LOG_REMINDER_DISMISS_KEY = 'log-reminder-dismissed'; // preferencia de vista, no es un dato
+
+function isDayLogged(dateStr) { return !!getStorage('workout-' + dateStr); }
+
+function renderLogReminder() {
+  const el = document.getElementById('logReminder');
+  if (!el) return;
+  const now = new Date();
+  const today = toLocalDateStr(now);
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  const yesterday = toLocalDateStr(y);
+  let dismissed = '';
+  try { dismissed = localStorage.getItem(LOG_REMINDER_DISMISS_KEY) || ''; } catch (e) {}
+  const hasHistory = Object.keys(localStorage).some(k => k.startsWith('workout-') && k.slice(8) < yesterday);
+  let html = '';
+  if (workoutDateKey() === today && dismissed !== today) {
+    if (LOG_REMINDER.revisarAyer && hasHistory && !isDayLogged(yesterday)) {
+      html = `<div class="log-reminder missed" role="status"><span class="log-reminder-text"><b>Ayer quedó sin registrar.</b> Apunta el entreno o márcalo como descanso.</span>
+        <button class="log-reminder-btn" onclick="changeWorkoutDate(-1)">Ir a ayer</button>
+        <button class="log-reminder-x" onclick="dismissLogReminder()" aria-label="Ocultar aviso hasta mañana">✕</button></div>`;
+    } else if (!isDayLogged(today) && now.getHours() >= LOG_REMINDER.desdeHora) {
+      html = `<div class="log-reminder" role="status"><span class="log-reminder-text"><b>Aún no has registrado hoy.</b> Elige la sesión que has hecho o marca descanso y guarda.</span>
+        <button class="log-reminder-x" onclick="dismissLogReminder()" aria-label="Ocultar aviso hasta mañana">✕</button></div>`;
+    }
+  }
+  el.innerHTML = html;
+}
+
+function dismissLogReminder() {
+  try { localStorage.setItem(LOG_REMINDER_DISMISS_KEY, toLocalDateStr(new Date())); } catch (e) {}
+  renderLogReminder();
+}
+
+// ─── Semáforo de progreso (cálculos en semaforo.js) ─────────────────
+// Solo lee weight-*, medidas-* y workout-*; la configuración de la fase vive en 'phase-config'.
+const SEMAFORO_EXPORT_KEY = 'semaforo';
+const SEMAFORO_COLLAPSED_KEY = 'semaforo-collapsed'; // preferencia de vista, no es un dato
+
+function getPhaseConfig() { return SemaforoLib.normalizePhase(getStorage(SemaforoLib.PHASE_KEY)); }
+function ensurePhaseConfig() {
+  if (!getStorage(SemaforoLib.PHASE_KEY)) setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE));
+}
+function semaforoStore() {
+  const out = {};
+  Object.keys(localStorage).forEach(k => {
+    if (k.startsWith('weight-') || k.startsWith('medidas-') || k.startsWith('workout-') || k === 'exercise-custom') out[k] = getStorage(k);
+  });
+  return out;
+}
+function computeSemaforo() {
+  return SemaforoLib.compute(semaforoStore(), getPhaseConfig(), toLocalDateStr(new Date()));
+}
+
+function renderSemaforo() {
+  const el = document.getElementById('semaforoCard');
+  if (!el) return;
+  let res;
+  try { res = computeSemaforo(); } catch (e) { console.warn('Semáforo', e); el.innerHTML = ''; return; }
+  const ph = res.fase;
+  const collapsed = localStorage.getItem(SEMAFORO_COLLAPSED_KEY) === '1';
+  const tipo = ph.tipo === 'definicion' ? 'Definición' : 'Hipertrofia';
+  const v = res.veredicto;
+  const days = !res.empezada ? `Empieza el ${formatSessionDate(ph.inicio)}`
+    : res.diasRestantes > 0 ? `${res.diasRestantes} ${res.diasRestantes === 1 ? 'día' : 'días'} hasta el ${formatSessionDate(ph.objetivo)}`
+    : 'Fecha objetivo alcanzada';
+  const rows = res.filas.map(r => {
+    let extra = '';
+    if (r.key === 'cintura' && r.otras) {
+      const names = { pecho: 'Pecho', brazo: 'Brazo', muslo: 'Muslo' };
+      const parts = Object.keys(names).filter(k => r.otras[k] && r.otras[k].cambio != null)
+        .map(k => `${names[k]} ${r.otras[k].cambio > 0 ? '+' : ''}${r.otras[k].cambio.toLocaleString('es-ES')} cm`);
+      if (parts.length) extra = ` · ${parts.join(' · ')}`;
+    }
+    return `<div class="sem-row">
+      <span class="sem-dot ${r.color}"></span>
+      <span class="sem-row-name">${r.label}</span>
+      <span class="sem-row-val ${r.color}">${r.valorTexto}</span>
+      <span class="sem-row-sub">${escapeHtml(r.frase)}</span>
+      <span class="sem-row-range">Objetivo: ${escapeHtml(r.rangoTexto)}${escapeHtml(extra)}</span>
+    </div>`;
+  }).join('');
+  const missing = v.sinDatos.length && v.color !== 'gray' ? `<div class="sem-note">Sin datos suficientes en ${v.sinDatos.join(' y ').toLowerCase()}: el veredicto no lo tiene en cuenta.</div>` : '';
+  el.innerHTML = `<div class="sem-card ${collapsed ? 'sem-collapsed' : ''}">
+    <div class="sem-head">
+      <span class="sem-title">Semáforo <span class="sem-phase">${tipo}</span>${collapsed ? `<span class="sem-dots">${res.filas.map(r => `<span class="sem-dot ${r.color}"></span>`).join('')}</span>` : ''}</span>
+      <button class="sem-icon-btn" onclick="openPhaseConfig()" aria-label="Editar fase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      <button class="sem-icon-btn" onclick="toggleSemaforo()" aria-label="${collapsed ? 'Mostrar detalle' : 'Ocultar detalle'}" aria-expanded="${!collapsed}"><svg class="sem-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+    <div class="sem-rows">${rows}</div>
+    <div class="sem-verdict"><span class="sem-verdict-pill ${v.color}">${v.texto}</span><span class="sem-days">${days}</span></div>
+    ${missing}
+    ${semaforoChartSvg(res)}
+  </div>`;
+}
+
+function toggleSemaforo() {
+  try { localStorage.setItem(SEMAFORO_COLLAPSED_KEY, localStorage.getItem(SEMAFORO_COLLAPSED_KEY) === '1' ? '0' : '1'); } catch (e) {}
+  renderSemaforo();
+}
+
+// Media de 7 días con la banda objetivo: el ritmo verde (kg/sem) proyectado desde la primera media.
+function semaforoChartSvg(res) {
+  const row = res.filas.find(r => r.key === 'peso');
+  const serie = (row && row.serie) || [];
+  if (serie.length < 2) return `<div class="sem-chart"><div class="sem-chart-title">Media de 7 días</div><div class="sem-note">La gráfica aparece con 2 o más pesos desde el ${formatSessionDate(res.fase.inicio)}.</div></div>`;
+  const band = row.objetivo;
+  const W = 340, H = 120, padL = 32, padR = 8, padT = 8, padB = 18;
+  const day = d => new Date(d + 'T12:00:00').getTime();
+  const x0 = day(serie[0].date);
+  const lastData = day(serie[serie.length - 1].date);
+  const x1 = Math.max(lastData, day(res.fase.objetivo));
+  const base = serie[0].avg;
+  const weeksAt = tm => (tm - x0) / (7 * 86400000);
+  const bandAt = tm => [base + band.min * weeksAt(tm), base + band.max * weeksAt(tm)];
+  const vals = serie.flatMap(s => [s.avg, s.weight]).concat(bandAt(x1));
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max(0.3, (hi - lo) * 0.12);
+  const y0 = Math.floor((lo - pad) * 2) / 2, y1 = Math.ceil((hi + pad) * 2) / 2;
+  const X = tm => padL + (tm - x0) / ((x1 - x0) || 1) * (W - padL - padR);
+  const Y = v => padT + (1 - (v - y0) / ((y1 - y0) || 1)) * (H - padT - padB);
+  const fmtD = tm => new Date(tm).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+  const fmtK = v => v.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const [bl1, bh1] = bandAt(x1);
+  const bandPath = `M${X(x0).toFixed(1)},${Y(base).toFixed(1)} L${X(x1).toFixed(1)},${Y(bh1).toFixed(1)} L${X(x1).toFixed(1)},${Y(bl1).toFixed(1)} Z`;
+  const pts = serie.map(s => [X(day(s.date)), Y(s.avg), s]);
+  const color = { green: 'var(--sem-green-text)', amber: 'var(--sem-amber-text)', red: 'var(--sem-red-text)' }[row.color] || 'var(--series-1)';
+  let svg = `<svg class="ex-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Media de 7 días del peso con la banda objetivo">
+    <line class="viz-grid" x1="${padL}" x2="${W - padR}" y1="${Y(y0)}" y2="${Y(y0)}"/>
+    <line class="viz-grid" x1="${padL}" x2="${W - padR}" y1="${Y(y1)}" y2="${Y(y1)}"/>
+    <text class="viz-axis" x="${padL - 5}" y="${Y(y1) + 3.5}" text-anchor="end">${fmtK(y1)}</text>
+    <text class="viz-axis" x="${padL - 5}" y="${Y(y0) + 3.5}" text-anchor="end">${fmtK(y0)}</text>
+    <text class="viz-axis" x="${padL}" y="${H - 4}">${fmtD(x0)}</text>
+    <text class="viz-axis" x="${W - padR}" y="${H - 4}" text-anchor="end">${fmtD(x1)}</text>
+    <path class="sem-band" d="${bandPath}"/>
+    <line class="sem-band-edge" x1="${X(x0)}" y1="${Y(base)}" x2="${X(x1)}" y2="${Y(bh1)}"/>
+    <line class="sem-band-edge" x1="${X(x0)}" y1="${Y(base)}" x2="${X(x1)}" y2="${Y(bl1)}"/>`;
+  serie.forEach(s => { svg += `<circle class="sem-raw" cx="${X(day(s.date)).toFixed(1)}" cy="${Y(s.weight).toFixed(1)}" r="2"/>`; });
+  svg += `<polyline class="viz-line" style="stroke:${color}" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
+  pts.forEach(([x, y, s], i) => {
+    svg += `<g class="viz-pt"><circle class="viz-hit" cx="${x}" cy="${y}" r="9"/><circle class="viz-dot" style="fill:${color}" cx="${x}" cy="${y}" r="${i === pts.length - 1 ? 4 : 2.5}"/><title>${formatSessionDate(s.date)}: media ${fmtK(s.avg)} kg (peso ${fmtK(s.weight)} kg)</title></g>`;
+  });
+  svg += `</svg>`;
+  return `<div class="sem-chart"><div class="sem-chart-title">Media de 7 días${row.mediaActual != null ? ` · ${fmtK(row.mediaActual)} kg` : ''}</div>${svg}
+    <div class="sem-legend"><span><i style="background:${color}"></i>Media 7 días</span><span><i class="sem-band" style="background:color-mix(in srgb, var(--sem-green) 30%, transparent)"></i>Banda objetivo (${escapeHtml(row.rangoTexto)})</span><span><i style="background:var(--text3);opacity:.45;width:6px;height:6px;border-radius:3px"></i>Peso diario</span></div></div>`;
+}
+
+function openPhaseConfig() {
+  const c = getPhaseConfig();
+  document.getElementById('phTipo').value = c.tipo;
+  document.getElementById('phInicio').value = c.inicio;
+  document.getElementById('phObjetivo').value = c.objetivo;
+  document.getElementById('phKcal').value = c.kcal;
+  document.getElementById('phProt').value = c.prot;
+  document.getElementById('phCarb').value = c.carb;
+  document.getElementById('phFat').value = c.fat;
+  presentLayer(document.getElementById('phaseOverlay'));
+}
+function closePhaseConfig() { dismissLayer(document.getElementById('phaseOverlay')); }
+
+function savePhaseConfig() {
+  const val = id => document.getElementById(id).value;
+  const cfg = {
+    tipo: val('phTipo') === 'definicion' ? 'definicion' : 'hipertrofia',
+    inicio: val('phInicio'), objetivo: val('phObjetivo'),
+    kcal: parseFloat(val('phKcal')), prot: parseFloat(val('phProt')), carb: parseFloat(val('phCarb')), fat: parseFloat(val('phFat')),
+  };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cfg.inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(cfg.objetivo)) { showToast('Pon las dos fechas'); return; }
+  if (cfg.objetivo < cfg.inicio) { showToast('La fecha objetivo es anterior al inicio'); return; }
+  if (['kcal', 'prot', 'carb', 'fat'].some(k => !(cfg[k] >= 0))) { showToast('Revisa kcal y macros'); return; }
+  setStorage(SemaforoLib.PHASE_KEY, cfg);
+  closePhaseConfig();
+  renderSemaforo();
+  showToast('Fase guardada');
+}
+
+// ─── Análisis de progreso de cargas (lógica en analisis.js) ─────────
+// Evolución por ejercicio con notas y RIR; "Analizar con IA" usa la clave de Gemini de la app
+// y "Copiar para Claude" deja el mismo texto en el portapapeles.
+const ANALYSIS_AI_KEY = 'analisis-ia'; // último análisis de la IA (solo en este dispositivo)
+let analysisRange = 'ronda';
+
+function analysisRangeDef(range) {
+  const today = toLocalDateStr(new Date());
+  if (range === 'fase') { const f = getPhaseConfig(); return { desde: f.inicio, label: `Fase (${f.tipo === 'definicion' ? 'definición' : 'hipertrofia'}) desde el ${formatSessionDate(f.inicio)}` }; }
+  if (range === '8sem') { const d = new Date(); d.setDate(d.getDate() - 56); return { desde: toLocalDateStr(d), label: 'Últimas 8 semanas' }; }
+  return { desde: GOAL.fechaInicio, label: `Ronda ${GOAL.ronda} desde el ${formatSessionDate(GOAL.fechaInicio)}`, hasta: today };
+}
+
+function computeAnalysis() {
+  const r = analysisRangeDef(analysisRange);
+  const store = semaforoStore();
+  return { def: r, res: AnalisisLib.analyze(store, { desde: r.desde }) };
+}
+
+function analysisPrompt(def, res) {
+  let peso = '', semaforo = '';
+  try {
+    const sem = computeSemaforo();
+    const p = sem.filas.find(f => f.key === 'peso');
+    if (p && p.mediaActual != null) peso = `media 7 días ${p.mediaActual} kg, ritmo ${p.valorTexto}`;
+    semaforo = `${sem.veredicto.texto} — ` + sem.filas.map(f => `${f.label}: ${f.frase}`).join(' · ');
+  } catch (e) {}
+  if (!peso) { const h = getWeightHistory(); if (h.length) peso = `último registro ${h[h.length - 1].weight} kg (${h[h.length - 1].date})`; }
+  return AnalisisLib.buildPrompt(res, { fase: getPhaseConfig(), ronda: `${GOAL.ronda} (${GOAL.fase}) desde ${GOAL.fechaInicio}`, rango: def.label, peso, semaforo });
+}
+
+function buildAnalysisView() {
+  const { def, res } = computeAnalysis();
+  const tabs = [['ronda', `Ronda ${GOAL.ronda}`], ['fase', 'Fase'], ['8sem', '8 semanas']]
+    .map(([k, l]) => `<button class="rm-calc-tab ${analysisRange === k ? 'active' : ''}" onclick="setAnalysisRange('${k}')">${l}</button>`).join('');
+  const s = res.resumen;
+  let html = `<div class="rm-calc-tabs ana-range">${tabs}</div>
+    <div class="viz-note">${escapeHtml(def.label)} · ${res.sesiones} sesiones · ${res.descansos} descansos. La tendencia de cada ejercicio es su 1RM estimado (Epley, mejor serie de cada sesión).</div>
+    <div class="metrics-row">
+      <div class="metric-card"><div class="metric-value" style="color:var(--accent)">${s.suben}</div><div class="metric-label">Suben</div></div>
+      <div class="metric-card"><div class="metric-value" style="color:var(--text2)">${s.mantienen}</div><div class="metric-label">Se mantienen</div></div>
+      <div class="metric-card"><div class="metric-value" style="color:var(--red)">${s.bajan}</div><div class="metric-label">Bajan</div></div>
+      <div class="metric-card"><div class="metric-value" style="color:var(--orange)">${s.conAlertas}</div><div class="metric-label">A revisar</div></div>
+    </div>`;
+
+  const saved = getStorage(ANALYSIS_AI_KEY);
+  const savedHere = saved && saved.range === analysisRange ? saved : null;
+  html += `<div class="ana-ai">
+    <div class="ana-ai-title">Revisión con IA</div>
+    <div class="ana-ai-sub">Manda la evolución de cargas, RIR, notas de ejercicios, notas del día, la fase y el semáforo para que te diga qué va bien, qué revisar y qué ajustar.</div>
+    <div class="ana-ai-btns">
+      <button class="ana-btn" id="anaAiBtn" onclick="runAnalysisAI()" ${res.ejercicios.length ? '' : 'disabled'}>✨ Analizar con IA</button>
+      <button class="ana-btn secondary" onclick="copyAnalysisPrompt()" ${res.ejercicios.length ? '' : 'disabled'}>Copiar para Claude</button>
+    </div>
+    <div class="ana-out" id="anaAiOut">${savedHere ? aiTextToHtml(savedHere.texto) + `<div class="ana-out-meta">Análisis del ${formatSessionDate(savedHere.fecha)} · Gemini</div>` : ''}</div>
+  </div>`;
+
+  if (!res.ejercicios.length) {
+    return html + `<div class="empty-state"><p>No hay entrenos con carga en este período.</p></div>`;
+  }
+
+  res.ejercicios.forEach(e => {
+    const hist = e.sesiones.map(x => ({ date: x.date, best: { e1rm: x.e1rm, raw: x.mejorPeso, reps: x.mejorReps } }));
+    const cls = e.tendencia === 'sube' ? 'up' : e.tendencia === 'baja' ? 'down' : '';
+    const last3 = e.sesiones.slice(-3).reverse().map(x => {
+      const meta = [x.rir != null ? `RIR ${x.rir >= 3 ? '3+' : x.rir}` : ''].filter(Boolean).join(' · ');
+      const notes = [x.nota, x.notaDia ? `Día: ${x.notaDia}` : ''].filter(Boolean).map(escapeHtml).join(' · ');
+      return `<div>${formatSessionDate(x.date)} · ${escapeHtml(x.series)}${meta ? ' · ' + meta : ''}${notes ? ` · <span class="note">${notes}</span>` : ''}</div>`;
+    }).join('');
+    html += `<div class="progress-ex">
+      <div class="progress-ex-head">
+        <span class="progress-ex-name">${escapeHtml(e.nombre)}</span>
+        <span class="progress-ex-val">${e.e1rmFinal}<span class="progress-ex-unit"> kg</span></span>
+        ${e.sesiones.length > 1 ? `<span class="progress-trend ${cls}">${e.cambioPct > 0 ? '+' : ''}${e.cambioPct.toLocaleString('es-ES')} %</span>` : ''}
+      </div>
+      ${e.alertas.length ? `<div class="ana-alerts">${e.alertas.map(a => `<span class="ana-alert ${a.tipo}">${escapeHtml(a.texto)}</span>`).join('')}</div>` : ''}
+      ${e.sesiones.length > 1 ? exerciseChartSvg(hist) : '<div class="progress-ex-sub">1 sesión en el período</div>'}
+      <div class="ana-ses">${last3}</div>
+    </div>`;
+  });
+
+  if (res.notasDia.length) {
+    html += `<div class="section-title">📝 Notas del día</div><div class="ana-notes">` +
+      res.notasDia.slice().reverse().map(n => `<div class="ana-note"><div class="ana-note-date">${formatSessionDate(n.date)}${n.sesion ? ' · ' + escapeHtml(n.sesion) : ''}</div>${escapeHtml(n.nota)}</div>`).join('') + `</div>`;
+  }
+  return html;
+}
+
+function setAnalysisRange(r) {
+  analysisRange = r;
+  const c = document.getElementById('progressContent');
+  if (c) c.innerHTML = buildAnalysisView();
+}
+
+// Markdown mínimo de la respuesta de la IA → HTML seguro.
+function aiTextToHtml(md) {
+  const inline = s => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>');
+  let html = '', inList = false;
+  String(md || '').split('\n').forEach(line => {
+    const l = line.trim();
+    const li = l.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
+    const h = l.match(/^#{1,6}\s+(.*)$/);
+    if (li) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${inline(li[1])}</li>`; return; }
+    if (inList) { html += '</ul>'; inList = false; }
+    if (h) html += `<h4>${inline(h[1])}</h4>`;
+    else if (l) html += `<p>${inline(l)}</p>`;
+  });
+  return html + (inList ? '</ul>' : '');
+}
+
+async function runAnalysisAI() {
+  const key = getGeminiKey();
+  if (!key) { showToast('Pon tu API key de Gemini al final de Progreso (AI Nutrición)'); return; }
+  const btn = document.getElementById('anaAiBtn');
+  const out = document.getElementById('anaAiOut');
+  const { def, res } = computeAnalysis();
+  const range = analysisRange;
+  btn.disabled = true; btn.textContent = 'Analizando…';
+  out.innerHTML = '<div class="ana-out-meta">Analizando tus datos…</div>';
+  try {
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${key}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: analysisPrompt(def, res) }] }] }),
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message || 'error de la API');
+    const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+    if (!reply) throw new Error('sin respuesta (' + (data?.candidates?.[0]?.finishReason || '?') + ')');
+    const fecha = toLocalDateStr(new Date());
+    try { localStorage.setItem(ANALYSIS_AI_KEY, JSON.stringify({ range, fecha, texto: reply })); } catch (e) {}
+    if (analysisRange === range) out.innerHTML = aiTextToHtml(reply) + `<div class="ana-out-meta">Análisis del ${formatSessionDate(fecha)} · Gemini</div>`;
+  } catch (err) {
+    out.innerHTML = `<div class="ana-out-meta" style="color:var(--red)">No se pudo analizar: ${escapeHtml(err.message || 'revisa internet o la API key')}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = '✨ Analizar con IA';
+  }
+}
+
+function copyAnalysisPrompt() {
+  const { def, res } = computeAnalysis();
+  const text = analysisPrompt(def, res);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast('Copiado: pégalo en Claude'), () => shareAnalysisText(text));
+  } else shareAnalysisText(text);
+}
+function shareAnalysisText(text) {
+  if (navigator.share) navigator.share({ title: 'Análisis de progreso', text }).catch(() => {});
+  else showToast('No se pudo copiar');
+}
+
 // ─── Migración de ejercicios: se ejecuta sola al arrancar, una vez por versión del catálogo ───
 // Sin interfaz. Añade exerciseId + originalName a los entrenos antiguos; no borra ni cambia
 // ningún dato bruto. Solo escribe si sesiones, ejercicios, series y nombres cuadran antes/después.
@@ -2714,6 +3198,7 @@ function buildHistoryEntries() {
         html += `<div class="history-entry" data-type="workout">
           <div class="history-date">${formatDate(d)}</div>
           <div class="history-via">😌 Día de descanso</div>
+          ${data.note ? `<div class="history-note">📝 ${escapeHtml(data.note)}</div>` : ''}
         </div>`;
         return;
       }
@@ -2725,6 +3210,7 @@ function buildHistoryEntries() {
         <div class="history-date">${formatDate(d)}</div>
         <div class="history-via">&#9947; ${data.viaName} ${completedSets === totalSets ? '<span class="workout-done-badge">Completo</span>' : ''}${data.cardio ? ' <span class="workout-done-badge">Cardio ✓</span>' : ''}</div>
         <div class="history-summary">${completedSets}/${totalSets} series · ${Math.round(totalVolume)} kg vol. total</div>
+        ${data.note ? `<div class="history-note">📝 ${escapeHtml(data.note)}</div>` : ''}
         <div class="history-detail">`;
       data.exercises.forEach(ex => {
         const setsStr = ex.sets.filter(s => s.weight || s.reps).map(s => `${s.weight || '?'}kg×${s.reps || '?'}`).join(' | ');
@@ -2733,7 +3219,7 @@ function buildHistoryEntries() {
           const cid = getSavedExerciseId(ex, data.date);
           const cdef = cid ? exDef(cid) : null;
           const canon = cdef && XL.norm(cdef.name) !== XL.norm(ex.name) ? `<span class="history-canon">→ ${escapeHtml(cdef.name)}</span>` : (cid ? '' : '<span class="history-canon" style="color:var(--red)">sin id</span>');
-          html += `<div class="history-exercise"><div class="history-exercise-name">${escapeHtml(ex.name)}${canon}</div><div class="history-sets">${setsStr}${rirStr}${ex.comment ? ' · ' + ex.comment : ''}</div></div>`;
+          html += `<div class="history-exercise"><div class="history-exercise-name">${escapeHtml(ex.name)}${canon}</div><div class="history-sets">${setsStr}${rirStr}${ex.comment ? ' · ' + escapeHtml(ex.comment) : ''}</div></div>`;
         }
       });
       html += `<button class="delete-entry-btn" onclick="confirmDelete('${entry.key}', 'workout', event)">Eliminar</button></div></div>`;
@@ -2840,6 +3326,7 @@ enableSheetDrag(document.getElementById('aiChatPanel'), document.getElementById(
 enableSheetDrag(document.getElementById('rmCalcOverlay'), document.querySelector('#rmCalcOverlay .rm-calc-modal'), () => closeRmCalc());
 enableSheetDrag(document.getElementById('exHistOverlay'), document.querySelector('#exHistOverlay .rm-calc-modal'), () => closeExHistory());
 enableSheetDrag(document.getElementById('exImgOverlay'), document.querySelector('#exImgOverlay .rm-calc-modal'), () => closeExImage());
+enableSheetDrag(document.getElementById('phaseOverlay'), document.querySelector('#phaseOverlay .rm-calc-modal'), () => closePhaseConfig());
 
 // Hairline under the nav bar only when content scrolls beneath it
 const appHeader = document.getElementById('appHeader');
@@ -2849,8 +3336,10 @@ updateHeaderEdge();
 
 function render() {
   renderWorkoutDateDisplay();
+  renderLogReminder();
   renderWorkoutWeightBar();
   renderWeekOverview();
+  renderSemaforo();
   renderSessionSelector();
   renderExercises();
   renderDiet();
@@ -2880,6 +3369,7 @@ document.getElementById('timerOverlay').addEventListener('touchmove', e => e.pre
 
 // Init
 autoMigrateExercises();
+ensurePhaseConfig();
 render();
 switchTab('workout');
 
@@ -2906,6 +3396,7 @@ switchTab('workout');
 // BACKUP: Export / Import
 function isBackupKey(key) {
   if (key === 'exercise-migration-backup') return false; // copia interna previa a la migración
+  if (key === SemaforoLib.PHASE_KEY) return true;         // configuración de la fase (se importa y se copia)
   return ['workout-', 'diet-', 'medidas-', 'cardio-', 'weight-', 'exercise-'].some(p => key.startsWith(p));
 }
 
@@ -2917,6 +3408,8 @@ function exportData() {
       data[key] = getStorage(key);
     }
   }
+  // Resultado del semáforo para el check-in. Se calcula al exportar; al importar se ignora.
+  try { data[SEMAFORO_EXPORT_KEY] = SemaforoLib.summary(computeSemaforo()); } catch (e) { console.warn('Semáforo no exportado', e); }
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -3094,6 +3587,9 @@ function disconnectCloudBackup() {
   showToast('Copia automática desactivada');
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { renderLogReminder(); renderSemaforo(); }
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && cloudTimer) runCloudBackup();
 });
