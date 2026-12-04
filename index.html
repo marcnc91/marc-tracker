@@ -1001,6 +1001,15 @@ input.file-input-hidden { display: none; }
 .phase-form .rm-calc-field select { width: 100%; border-radius: var(--radius-sm); border: none; background: var(--fill); color: var(--text); font-weight: 600; text-align: center; appearance: none; -webkit-appearance: none; }
 .phase-form .full { grid-column: 1 / -1; }
 .phase-form > * { min-width: 0; }
+.sem-medidas-btn {
+  width: 100%; margin-top: 10px; padding: 11px 14px; border: none; border-radius: var(--radius-sm);
+  background: var(--tint-bg); color: var(--tint); font-size: 15px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  transition: transform 120ms var(--ease-out), opacity 120ms ease;
+}
+.sem-medidas-btn:active { transform: scale(0.98); opacity: 0.85; }
+.sem-medidas-btn .sub { font-size: 12px; font-weight: 500; color: var(--text2); }
+.medidas-prev { font-size: 12px; color: var(--text3); margin: 4px 4px 0; text-align: center; }
 .phase-form input { width: 100%; min-width: 0; }
 .phase-form input[type="date"] { min-height: 46px; }
 
@@ -1244,6 +1253,21 @@ input.file-input-hidden { display: none; }
     <div class="review-label">Comentarios</div>
     <textarea id="reviewText" class="review-text" rows="4" placeholder="Sueño, energía, molestias, qué has hecho, cambios de máquina…"></textarea>
     <button class="save-btn" id="reviewSaveBtn" onclick="confirmSaveReview()">Guardar</button>
+  </div>
+</div>
+
+<div class="rm-calc-overlay" id="medidasOverlay" onclick="if(event.target===this) closeMedidas()">
+  <div class="rm-calc-modal">
+    <div class="rm-calc-drag" data-sheet-handle>
+      <div class="sheet-grabber"></div>
+      <div class="rm-calc-header">
+        <h3>Medidas</h3>
+        <button class="rm-calc-close" onclick="closeMedidas()" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+    <div class="rm-calc-sub">En cm, por la mañana y en ayunas. La cintura, a la altura del ombligo. Rellena solo lo que hayas medido.</div>
+    <div class="phase-form" id="medidasForm"></div>
+    <button class="save-btn" onclick="saveMedidas()">Guardar medidas</button>
   </div>
 </div>
 
@@ -3127,7 +3151,57 @@ function renderSemaforo() {
     <div class="sem-verdict"><span class="sem-verdict-pill ${v.color}">${v.texto}</span><span class="sem-days">${days}</span></div>
     ${missing}
     ${semaforoChartSvg(res)}
+    ${medidasButton()}
   </div>`;
+}
+
+// MEDIDAS: se guardan en 'medidas-AAAA-MM-DD' (texto, en cm), que es lo que lee el semáforo.
+const MEDIDAS_FIELDS = [
+  { id: 'cintura', label: 'Cintura', full: true },
+  { id: 'pecho', label: 'Pecho', full: true },
+  { id: 'brazo_d', label: 'Brazo dcho.' }, { id: 'brazo_i', label: 'Brazo izq.' },
+  { id: 'muslo_d', label: 'Muslo dcho.' }, { id: 'muslo_i', label: 'Muslo izq.' }
+];
+function medidasDates() {
+  return Object.keys(localStorage).filter(k => /^medidas-\d{4}-\d{2}-\d{2}$/.test(k)).map(k => k.slice(8)).sort();
+}
+function medidasButton() {
+  const last = medidasDates().filter(d => { const m = getStorage('medidas-' + d); return m && MEDIDAS_FIELDS.some(f => parseFloat(m[f.id]) > 0); }).pop();
+  return `<button class="sem-medidas-btn" onclick="openMedidas()">📏 Apuntar medidas<span class="sub">${last ? 'Última: ' + formatSessionDate(last) : 'Aún no hay ninguna'}</span></button>`;
+}
+function renderMedidasForm(date) {
+  const m = getStorage('medidas-' + date) || {};
+  const prevDate = medidasDates().filter(d => d < date).pop();
+  const prev = prevDate ? getStorage('medidas-' + prevDate) || {} : {};
+  document.getElementById('medidasForm').innerHTML =
+    `<div class="rm-calc-field full"><label for="mdFecha">Fecha</label><input type="date" id="mdFecha" value="${date}" onchange="renderMedidasForm(this.value)"></div>` +
+    MEDIDAS_FIELDS.map(f => {
+      const pv = parseFloat(prev[f.id]);
+      return `<div class="rm-calc-field${f.full ? ' full' : ''}"><label for="md_${f.id}">${f.label}</label>
+        <input type="text" inputmode="decimal" id="md_${f.id}" placeholder="cm" value="${escapeHtml(m[f.id] != null ? m[f.id] : '')}">
+        ${pv > 0 ? `<div class="medidas-prev">Anterior: ${String(prev[f.id]).replace('.', ',')}</div>` : ''}</div>`;
+    }).join('');
+}
+function openMedidas() {
+  renderMedidasForm(toLocalDateStr(new Date()));
+  presentLayer(document.getElementById('medidasOverlay'));
+}
+function closeMedidas() { dismissLayer(document.getElementById('medidasOverlay')); }
+function saveMedidas() {
+  const date = document.getElementById('mdFecha').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { showToast('Pon una fecha'); return; }
+  const key = 'medidas-' + date;
+  const data = Object.assign({}, getStorage(key) || {});
+  for (const f of MEDIDAS_FIELDS) {
+    const raw = document.getElementById('md_' + f.id).value.trim().replace(',', '.');
+    const v = parseFloat(raw);
+    if (raw && !(v > 0 && v < 300)) { showToast(`${f.label}: número no válido`); return; }
+    if (v > 0) data[f.id] = String(v); else delete data[f.id];
+  }
+  if (Object.keys(data).length) setStorage(key, data); else removeStorage(key);
+  closeMedidas();
+  showToast('Medidas guardadas');
+  renderSemaforo();
 }
 
 function toggleSemaforo() {
