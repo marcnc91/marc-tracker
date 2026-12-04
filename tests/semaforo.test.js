@@ -17,8 +17,8 @@ const workout = (date, exercises) => ({ ['workout-' + date]: { date, viaId: 2, v
 const ex = (exerciseId, sets) => ({ name: exerciseId, exerciseId, sets: sets.map(([w, r]) => ({ weight: String(w), reps: String(r), done: true })) });
 
 test('configuración por defecto de la fase', () => {
-  assert.deepEqual(S.normalizePhase(null), { tipo: 'hipertrofia', inicio: '2026-11-27', objetivo: '2026-12-16', kcal: 2700, prot: 160, carb: 330, fat: 75 });
-  assert.equal(S.normalizePhase({ tipo: 'x', inicio: 'mal' }).inicio, '2026-11-27');
+  assert.deepEqual(S.normalizePhase(null), { ronda: 11, tipo: 'hipertrofia', inicio: '2026-10-26', objetivo: '2026-12-16', kcal: 2700, prot: 160, carb: 330, fat: 75 });
+  assert.equal(S.normalizePhase({ tipo: 'x', inicio: 'mal' }).inicio, '2026-10-26');
 });
 
 test('peso: menos de 7 registros → datos insuficientes', () => {

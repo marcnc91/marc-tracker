@@ -11,7 +11,7 @@
 
   const PHASE_KEY = 'phase-config';
   const DEFAULT_PHASE = {
-    tipo: 'hipertrofia', inicio: '2026-11-27', objetivo: '2026-12-16',
+    ronda: 11, tipo: 'hipertrofia', inicio: '2026-10-26', objetivo: '2026-12-16',
     kcal: 2700, prot: 160, carb: 330, fat: 75,
   };
 
@@ -68,6 +68,8 @@
   function normalizePhase(cfg) {
     const c = Object.assign({}, DEFAULT_PHASE, cfg || {});
     if (c.tipo !== 'definicion') c.tipo = 'hipertrofia';
+    const rn = parseInt(c.ronda, 10);
+    c.ronda = rn >= 1 ? rn : DEFAULT_PHASE.ronda;
     if (!isDate(c.inicio)) c.inicio = DEFAULT_PHASE.inicio;
     if (!isDate(c.objetivo)) c.objetivo = DEFAULT_PHASE.objetivo;
     ['kcal', 'prot', 'carb', 'fat'].forEach(k => { const n = num(c[k]); c[k] = n != null && n >= 0 ? n : DEFAULT_PHASE[k]; });

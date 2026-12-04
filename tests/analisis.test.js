@@ -65,3 +65,14 @@ test('valoración del día: se recoge aunque no haya nota y llega al texto para 
   const r = A.analyze(s, { desde: '2026-11-27' });
   assert.deepEqual(r.notasDia.map(n => [n.date, n.valoracion, n.nota]), [['2026-11-28', 4, 'Buen día'], ['2026-11-29', 2, '']]);
 });
+
+test('molestias en notas del día: un solo aviso aparte, no uno por ejercicio', () => {
+  const s = store([
+    ['2026-11-28', [ex('contractora', [[40, 10]]), ex('press-inclinado-guiada', [[30, 6]])], 'Molestia en el hombro'],
+    ['2026-12-01', [ex('contractora', [[40, 10]], { comment: 'Me duele el codo' }), ex('press-inclinado-guiada', [[30, 6]])]],
+  ]);
+  const r = A.analyze(s, { desde: '2026-11-27' });
+  assert.deepEqual(r.molestiasDia.map(m => m.fecha), ['28 nov']);
+  const alertasNota = r.ejercicios.flatMap(e => e.alertas.filter(a => a.tipo === 'nota').map(a => [e.id, a.texto]));
+  assert.deepEqual(alertasNota, [['contractora', 'Notas con molestias: 1 dic']]);
+});
