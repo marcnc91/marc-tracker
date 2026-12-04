@@ -76,3 +76,11 @@ test('molestias en notas del día: un solo aviso aparte, no uno por ejercicio', 
   const alertasNota = r.ejercicios.flatMap(e => e.alertas.filter(a => a.tipo === 'nota').map(a => [e.id, a.texto]));
   assert.deepEqual(alertasNota, [['contractora', 'Notas con molestias: 1 dic']]);
 });
+
+test('el texto para la IA pide 3-5 puntos para principiante, no un repaso ejercicio a ejercicio', () => {
+  const prompt = A.buildPrompt(A.analyze({}), {});
+  assert.match(prompt, /principiante/);
+  assert.match(prompt, /entre 3 y 5 puntos/);
+  assert.match(prompt, /NO repases ejercicio por ejercicio/);
+  assert.match(prompt, /Máximo 120 palabras/);
+});

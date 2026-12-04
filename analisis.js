@@ -148,13 +148,16 @@
   function buildPrompt(res, ctx) {
     const c = ctx || {};
     const L = [];
-    L.push('Eres mi entrenador de fuerza e hipertrofia. Revisa la evolución de mis cargas y ten en cuenta mis notas.');
-    L.push('Responde en español, directo y concreto, con este formato:');
-    L.push('1. Resumen (2-3 frases).');
-    L.push('2. Qué va bien.');
-    L.push('3. Qué revisar: ejercicios estancados o bajando, con la causa probable usando mis notas, RIR y la fase.');
-    L.push('4. Ajustes para las próximas sesiones: peso/reps concretos por ejercicio cuando tenga sentido.');
-    L.push('No inventes datos que no estén aquí. Si algo depende de información que falta, dilo.');
+    L.push('Eres mi entrenador. Soy principiante: háblame claro, sin tecnicismos (si usas uno, explícalo en pocas palabras).');
+    L.push('Revisa mis datos y dime solo en qué me tengo que centrar ahora. Responde en español con este formato exacto:');
+    L.push('- Una frase de resumen: cómo voy en general.');
+    L.push('- Después, entre 3 y 5 puntos (viñetas), ordenados de más a menos importante. Cada punto: una acción concreta que pueda hacer en el próximo entreno, en 1-2 frases.');
+    L.push('Reglas:');
+    L.push('- NO repases ejercicio por ejercicio ni músculo por músculo. Nombra un ejercicio solo si hay algo que destaque de verdad (lleva varias sesiones estancado o bajando, molestias, va al fallo, o le sobra margen claro) y di qué hacer (p. ej. «en remo bajo, sube a 45 kg»).');
+    L.push('- Si todo va bien en algo, no lo comentes por separado: cabe en la frase de resumen.');
+    L.push('- Ten en cuenta mis notas y valoraciones del día (sueño, energía, molestias) y la fase (dieta y objetivo).');
+    L.push('- Nada de introducciones, despedidas ni tablas. Máximo 120 palabras en total.');
+    L.push('- No inventes datos que no estén aquí. Si falta algo importante, dilo en un punto.');
     L.push('');
     L.push('## Contexto');
     if (c.fase) L.push(`- Fase: ${c.fase.tipo} desde ${c.fase.inicio} hasta ${c.fase.objetivo} · ${c.fase.kcal} kcal · P ${c.fase.prot} g / C ${c.fase.carb} g / G ${c.fase.fat} g`);
