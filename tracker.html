@@ -777,6 +777,28 @@ input.file-input-hidden { display: none; }
 }
 .rm-calc-overlay.shown .rm-calc-modal { transform: none; }
 
+/* Valoración al guardar */
+.review-scale { display: flex; gap: 6px; margin-bottom: 14px; }
+.review-opt {
+  flex: 1; padding: 10px 0 8px; border-radius: 12px; border: none;
+  background: var(--fill); color: var(--text); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 500;
+  transition: transform 120ms var(--ease-out), background-color 150ms ease;
+}
+.review-opt .emo { font-size: 24px; line-height: 1; }
+.review-opt:active { transform: scale(0.95); }
+.review-opt.active { background: var(--tint); color: var(--on-color); }
+.review-text {
+  width: 100%; min-height: 110px; padding: 12px; border-radius: var(--radius-sm);
+  border: none; background: var(--fill); color: var(--text);
+  font: inherit; font-size: 16px; line-height: 1.4; resize: vertical; margin-bottom: 14px;
+}
+.review-text::placeholder { color: var(--text3); }
+.review-text:focus { outline: none; box-shadow: 0 0 0 2px var(--tint); }
+.review-label { font-size: 13px; color: var(--text2); margin: 0 4px 6px; }
+.history-rating { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
 .rm-calc-drag { touch-action: none; cursor: grab; padding-bottom: 4px; }
 .rm-calc-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 4px; }
 .rm-calc-header h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.015em; margin: 0; color: var(--text); }
@@ -1200,6 +1222,24 @@ input.file-input-hidden { display: none; }
       <div class="rm-calc-field"><label for="phFat">Grasa (g)</label><input type="number" inputmode="numeric" id="phFat"></div>
     </div>
     <button class="save-btn" onclick="savePhaseConfig()">Guardar fase</button>
+  </div>
+</div>
+
+<div class="rm-calc-overlay" id="reviewOverlay" onclick="if(event.target===this) closeSaveReview()">
+  <div class="rm-calc-modal">
+    <div class="rm-calc-drag" data-sheet-handle>
+      <div class="sheet-grabber"></div>
+      <div class="rm-calc-header">
+        <h3 id="reviewTitle">¿Cómo ha ido el entreno?</h3>
+        <button class="rm-calc-close" onclick="closeSaveReview()" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+    <div class="rm-calc-sub" id="reviewSub">Tu valoración y tus comentarios se tienen en cuenta en el análisis de progreso.</div>
+    <div class="review-label">Valoración</div>
+    <div class="review-scale" id="reviewScale"></div>
+    <div class="review-label">Comentarios</div>
+    <textarea id="reviewText" class="review-text" rows="4" placeholder="Sueño, energía, molestias, qué has hecho, cambios de máquina…"></textarea>
+    <button class="save-btn" id="reviewSaveBtn" onclick="confirmSaveReview()">Guardar</button>
   </div>
 </div>
 
@@ -2540,12 +2580,68 @@ function promotePastDrafts() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && draftDirty) saveDraft(); });
 window.addEventListener('pagehide', () => { if (draftDirty) saveDraft(); });
 
+// Al pulsar Guardar se abre una hoja para valorar el día (1-5) y comentar cómo ha ido.
+// Se guarda como `rating` y `note` en workout-AAAA-MM-DD, también en días de descanso.
+const RATINGS = [
+  { v: 1, emo: '😫', label: 'Muy mal' },
+  { v: 2, emo: '😕', label: 'Flojo' },
+  { v: 3, emo: '😐', label: 'Normal' },
+  { v: 4, emo: '🙂', label: 'Bien' },
+  { v: 5, emo: '💪', label: 'Genial' }
+];
+let reviewRating = null;
+
+function renderReviewScale() {
+  document.getElementById('reviewScale').innerHTML = RATINGS.map(r =>
+    `<button type="button" class="review-opt${reviewRating === r.v ? ' active' : ''}" onclick="setReviewRating(${r.v})" aria-pressed="${reviewRating === r.v}"><span class="emo">${r.emo}</span>${r.label}</button>`).join('');
+}
+function setReviewRating(v) {
+  reviewRating = reviewRating === v ? null : v;
+  renderReviewScale();
+}
+
+function ratingLine(data) {
+  const r = RATINGS.find(x => x.v === data.rating);
+  return r ? `<div class="history-rating">${r.emo} ${r.label} (${r.v}/5)</div>` : '';
+}
+
 function saveWorkout() {
+  if (selectedVia !== 'rest' && !collectWorkoutData()) return;
+  const saved = getStorage('workout-' + getSelectedDayKey());
+  const sameKind = saved && (selectedVia === 'rest' ? saved.rest : saved.viaId === selectedVia);
+  reviewRating = sameKind && Number.isInteger(saved.rating) ? saved.rating : null;
+  const noteNow = readDayNote() || (sameKind && typeof saved.note === 'string' ? saved.note : '');
+  const rest = selectedVia === 'rest';
+  document.getElementById('reviewTitle').textContent = rest ? '¿Qué tal el día de descanso?' : '¿Cómo ha ido el entreno?';
+  document.getElementById('reviewText').placeholder = rest
+    ? 'Qué has hecho hoy: caminar, estiramientos, deporte, cómo has descansado…'
+    : 'Sueño, energía, molestias, qué has hecho, cambios de máquina…';
+  document.getElementById('reviewSaveBtn').textContent = rest ? 'Guardar día de descanso' : 'Guardar entreno';
+  document.getElementById('reviewText').value = noteNow;
+  renderReviewScale();
+  presentLayer(document.getElementById('reviewOverlay'));
+}
+function closeSaveReview() { dismissLayer(document.getElementById('reviewOverlay')); }
+
+function confirmSaveReview() {
+  const note = document.getElementById('reviewText').value.trim();
+  const dayNote = document.getElementById('dayNote');
+  if (dayNote) dayNote.value = note;
+  closeSaveReview();
+  commitWorkout({ note, rating: reviewRating });
+}
+
+function applyReview(data, review) {
+  delete data.note; delete data.rating;
+  if (review.note) data.note = review.note;
+  if (Number.isInteger(review.rating)) data.rating = review.rating;
+  return data;
+}
+
+function commitWorkout(review) {
   if (selectedVia === 'rest') {
     const dayKey = getSelectedDayKey();
-    const restData = { date: dayKey, rest: true, sessionId: 'rest' };
-    const note = readDayNote();
-    if (note) restData.note = note;
+    const restData = applyReview({ date: dayKey, rest: true, sessionId: 'rest' }, review);
     setStorage('workout-' + dayKey, restData);
     removeDraft(dayKey);
     showToast('Día de descanso guardado');
@@ -2561,6 +2657,7 @@ function saveWorkout() {
 
   const data = collectWorkoutData();
   if (!data) return;
+  applyReview(data, review);
   setStorage('workout-' + getSelectedDayKey(), data);
   removeDraft(getSelectedDayKey());
   renderSemaforo();
@@ -3192,7 +3289,7 @@ function buildAnalysisView() {
 
   if (res.notasDia.length) {
     html += `<div class="section-title">📝 Notas del día</div><div class="ana-notes">` +
-      res.notasDia.slice().reverse().map(n => `<div class="ana-note"><div class="ana-note-date">${formatSessionDate(n.date)}${n.sesion ? ' · ' + escapeHtml(n.sesion) : ''}</div>${escapeHtml(n.nota)}</div>`).join('') + `</div>`;
+      res.notasDia.slice().reverse().map(n => `<div class="ana-note"><div class="ana-note-date">${formatSessionDate(n.date)}${n.sesion ? ' · ' + escapeHtml(n.sesion) : ''}${n.valoracion ? ' · ' + (RATINGS.find(r => r.v === n.valoracion) || {}).emo + ' ' + n.valoracion + '/5' : ''}</div>${escapeHtml(n.nota)}</div>`).join('') + `</div>`;
   }
   return html;
 }
@@ -3314,6 +3411,7 @@ function buildHistoryEntries() {
         html += `<div class="history-entry" data-type="workout">
           <div class="history-date">${formatDate(d)}</div>
           <div class="history-via">😌 Día de descanso</div>
+          ${ratingLine(data)}
           ${data.note ? `<div class="history-note">📝 ${escapeHtml(data.note)}</div>` : ''}
         </div>`;
         return;
@@ -3326,6 +3424,7 @@ function buildHistoryEntries() {
         <div class="history-date">${formatDate(d)}</div>
         <div class="history-via">&#9947; ${data.viaName} ${completedSets === totalSets ? '<span class="workout-done-badge">Completo</span>' : ''}${data.cardio ? ' <span class="workout-done-badge">Cardio ✓</span>' : ''}</div>
         <div class="history-summary">${completedSets}/${totalSets} series · ${Math.round(totalVolume)} kg vol. total</div>
+        ${ratingLine(data)}
         ${data.note ? `<div class="history-note">📝 ${escapeHtml(data.note)}</div>` : ''}
         <div class="history-detail">`;
       data.exercises.forEach(ex => {

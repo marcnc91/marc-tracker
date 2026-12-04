@@ -60,7 +60,8 @@
       if (!d) return;
       const date = isDate(d.date) ? d.date : k.slice(8);
       if (date < desde || date > hasta) return;
-      if (text(d.note)) notasDia.push({ date, sesion: d.rest ? 'Descanso' : (d.viaName || ''), nota: text(d.note) });
+      const valoracion = Number.isInteger(d.rating) && d.rating >= 1 && d.rating <= 5 ? d.rating : null;
+      if (text(d.note) || valoracion) notasDia.push({ date, sesion: d.rest ? 'Descanso' : (d.viaName || ''), nota: text(d.note), valoracion });
       if (d.rest) { descansos++; return; }
       if (!Array.isArray(d.exercises)) return;
       sesiones++;
@@ -172,8 +173,8 @@
     });
     if (res.notasDia.length) {
       L.push('');
-      L.push('## Notas del día');
-      res.notasDia.forEach(n => L.push(`- ${n.date}${n.sesion ? ` (${n.sesion})` : ''}: "${n.nota}"`));
+      L.push('## Notas y valoración del día (1 = muy mal, 5 = genial)');
+      res.notasDia.forEach(n => L.push(`- ${n.date}${n.sesion ? ` (${n.sesion})` : ''}:${n.valoracion ? ` valoración ${n.valoracion}/5` : ''}${n.nota ? ` "${n.nota}"` : ''}`));
     }
     return L.join('\n');
   }
