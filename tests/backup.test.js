@@ -137,3 +137,51 @@ test('la app y el service worker cargan backup.js', () => {
   assert.ok(html.includes('<script src="backup.js"></script>'));
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').includes("'./backup.js'"));
 });
+
+// Repositorio falso con varios ficheros, para las fotos (fotos/AAAA-MM-DD-pose.jpg).
+function fakeRepoFiles() {
+  const files = {}; let n = 0;
+  const reply = (code, body) => ({ ok: code >= 200 && code < 300, status: code, json: async () => body, arrayBuffer: async () => body });
+  const fetch = async (url, opts = {}) => {
+    const path = decodeURIComponent(url.split('/contents/')[1] || '');
+    const method = opts.method || 'GET';
+    if (method === 'GET') {
+      if (path === 'fotos') {
+        const list = Object.keys(files).filter(p => p.startsWith('fotos/'));
+        return list.length ? reply(200, list.map(p => ({ type: 'file', name: p.slice(6), path: p, sha: files[p].sha }))) : reply(404, {});
+      }
+      if (!files[path]) return reply(404, {});
+      return reply(200, { sha: files[path].sha, encoding: 'base64', content: files[path].b64.replace(/(.{60})/g, '$1\n') });
+    }
+    const body = JSON.parse(opts.body);
+    if (method === 'DELETE') {
+      if (!files[path]) return reply(404, {});
+      if (body.sha !== files[path].sha) return reply(409, {});
+      delete files[path]; return reply(200, {});
+    }
+    if (files[path] && body.sha !== files[path].sha) return reply(422, {});
+    files[path] = { sha: 'f' + (++n), b64: body.content };
+    return reply(201, { content: { sha: files[path].sha } });
+  };
+  return { files, fetch };
+}
+
+test('fotos: subir, listar, leer, sustituir sin sha y borrar', async () => {
+  const repo = fakeRepoFiles();
+  const gh = B.client({ token: 't', repo: 'marc/backups', fetch: repo.fetch });
+  assert.deepEqual(await gh.listDir('fotos'), []);
+  const bytes = new Uint8Array(70000).map((_, i) => (i * 7) % 256);
+  const b64 = B.bytesToBase64(bytes);
+  assert.equal(Buffer.from(b64, 'base64').length, 70000);
+  const sha1 = await gh.putBinary('fotos/2026-12-04-frente.jpg', b64, null, 'Foto');
+  const list = await gh.listDir('fotos');
+  assert.deepEqual(list.map(f => [f.name, f.sha]), [['2026-12-04-frente.jpg', sha1]]);
+  const got = await gh.getBinary('fotos/2026-12-04-frente.jpg');
+  assert.equal(got.b64, b64);
+  // Desde otro móvil, sin saber el sha: lo pide y sustituye.
+  const sha2 = await gh.putBinary('fotos/2026-12-04-frente.jpg', B.bytesToBase64(new Uint8Array([1, 2, 3])), null, 'Foto');
+  assert.notEqual(sha2, sha1);
+  await gh.deleteFile('fotos/2026-12-04-frente.jpg', sha2, 'Borrar');
+  assert.equal(await gh.getBinary('fotos/2026-12-04-frente.jpg'), null);
+  await gh.deleteFile('fotos/2026-12-04-frente.jpg', sha2, 'Borrar'); // ya no está: no es error
+});
