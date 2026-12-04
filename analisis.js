@@ -21,6 +21,8 @@
   const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : null; };
   const round = (v, d) => { const f = Math.pow(10, d); return Math.round(v * f) / f; };
   const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const fechaCorta = d => isDate(d) ? `${+d.slice(8, 10)} ${MESES[+d.slice(5, 7) - 1]}` : String(d);
   const epley = (load, reps) => load * (1 + reps / 30);
   const text = s => (typeof s === 'string' ? s.trim() : '');
 
@@ -115,8 +117,8 @@
       const ultimas = ses.slice(-3);
       if (ultimas.filter(s => s.rir === 0).length >= 2) alertas.push({ tipo: 'fallo', texto: 'Al fallo (RIR 0) en varias de las últimas sesiones' });
       if (last.rir != null && last.rir >= 3) alertas.push({ tipo: 'facil', texto: `Última sesión con RIR ${last.rir}+: margen para subir` });
-      const conAlertaNota = ses.filter(s => CONFIG.alertaNota.test(s.nota) || CONFIG.alertaNota.test(s.notaDia));
-      if (conAlertaNota.length) alertas.push({ tipo: 'nota', texto: `Notas con molestias: ${conAlertaNota.map(s => s.date).join(', ')}` });
+      const conAlertaNota = ses.filter(s => CONFIG.alertaNota.test(s.nota));
+      if (conAlertaNota.length) alertas.push({ tipo: 'nota', texto: `Notas con molestias: ${conAlertaNota.map(s => fechaCorta(s.date)).join(', ')}` });
       return {
         id: e.id, nombre: e.nombre, extraKg: e.extra, pesoCorporal: e.pesoCorporal, sesiones: ses,
         e1rmInicial: first.e1rm, e1rmFinal: last.e1rm, e1rmMejor: mejor.e1rm,
@@ -130,6 +132,8 @@
     return {
       desde: desde === '0000-00-00' ? null : desde, hasta: hasta === '9999-12-31' ? null : hasta,
       sesiones, descansos, notasDia, ejercicios,
+      // Notas del día que hablan de molestias: un único aviso para todo el período.
+      molestiasDia: notasDia.filter(n => CONFIG.alertaNota.test(n.nota)).map(n => ({ date: n.date, fecha: fechaCorta(n.date), nota: n.nota })),
       resumen: {
         ejercicios: ejercicios.length, evaluados: evaluados.length,
         suben: evaluados.filter(e => e.tendencia === 'sube').length,

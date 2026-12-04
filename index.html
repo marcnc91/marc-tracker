@@ -620,6 +620,9 @@ body.kb-open .bottom-nav, body.kb-open .ai-chat-fab.visible { display: none; }
 
 /* ─── Settings-style groups ─────────────────────────── */
 .backup-section { margin-top: 28px; }
+.settings-section { margin-top: 8px; margin-bottom: 22px; }
+.settings-section .backup-title { margin-left: 4px; }
+.settings-section .cloud-status, .settings-section .ai-key-row, .settings-section .backup-btn { background: var(--fill); }
 
 .backup-title {
   font-size: 13px; color: var(--text2); margin: 0 16px 8px;
@@ -1081,8 +1084,8 @@ input.file-input-hidden { display: none; }
 <div class="header" id="appHeader">
   <div class="header-row">
     <h1>Marc Tracker</h1>
-    <button class="header-btn" onclick="exportData()" title="Exportar backup" aria-label="Exportar backup">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+    <button class="header-btn" onclick="openSettings()" title="Ajustes" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
     </button>
   </div>
 </div>
@@ -1120,45 +1123,6 @@ input.file-input-hidden { display: none; }
   <!-- HISTORY SECTION -->
   <div class="section" id="sec-history">
     <div id="historyInner"></div>
-    <div class="backup-section">
-      <div class="backup-title">Copia automática (GitHub)</div>
-      <div class="cloud-status" id="cloudStatus"></div>
-      <div id="cloudSetup">
-        <div class="ai-key-row">
-          <input type="text" id="cloudRepoInput" class="ai-key-input" placeholder="usuario/repositorio-privado"
-            autocapitalize="off" autocorrect="off" spellcheck="false">
-        </div>
-        <div class="ai-key-row">
-          <input type="password" id="cloudTokenInput" class="ai-key-input" placeholder="Token de GitHub (github_pat_…)"
-            autocapitalize="off" autocorrect="off" spellcheck="false">
-          <button class="ai-key-save" onclick="connectCloudBackup()">Conectar</button>
-        </div>
-        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" class="ai-key-help">Crear token en GitHub ↗</a>
-      </div>
-      <div class="backup-buttons" id="cloudActions">
-        <button class="backup-btn" onclick="runCloudBackup({ manual: true })">Subir ahora</button>
-        <button class="backup-btn" onclick="restoreCloudBackup()">Restaurar</button>
-        <button class="backup-btn destructive" onclick="disconnectCloudBackup()">Desconectar</button>
-      </div>
-    </div>
-    <div class="backup-section">
-      <div class="backup-title">Copia manual</div>
-      <div class="backup-buttons">
-        <button class="backup-btn export" onclick="exportData()">Exportar datos</button>
-        <button class="backup-btn import" onclick="document.getElementById('importFile').click()">Importar datos</button>
-        <input type="file" id="importFile" class="file-input-hidden" accept=".json" onchange="importData(event)">
-      </div>
-    </div>
-    <div class="backup-section">
-      <div class="backup-title">AI Nutrición (Gemini)</div>
-      <div class="ai-key-row">
-        <input type="password" id="geminiKeyInput" class="ai-key-input"
-          placeholder="Pega tu API key de Google AI Studio"
-          value="">
-        <button class="ai-key-save" onclick="saveGeminiKey(document.getElementById('geminiKeyInput').value)">Guardar</button>
-      </div>
-      <a href="https://aistudio.google.com/apikey" target="_blank" class="ai-key-help">Obtener key gratis en Google AI Studio ↗</a>
-    </div>
   </div>
 </div>
 
@@ -1220,6 +1184,57 @@ input.file-input-hidden { display: none; }
   </div>
 </div>
 
+<div class="rm-calc-overlay" id="settingsOverlay" onclick="if(event.target===this) closeSettings()">
+  <div class="rm-calc-modal">
+    <div class="rm-calc-drag" data-sheet-handle>
+      <div class="sheet-grabber"></div>
+      <div class="rm-calc-header">
+        <h3>Ajustes</h3>
+        <button class="rm-calc-close" onclick="closeSettings()" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+    <div class="backup-section settings-section">
+      <div class="backup-title">Copia automática (GitHub)</div>
+      <div class="cloud-status" id="cloudStatus"></div>
+      <div id="cloudSetup">
+        <div class="ai-key-row">
+          <input type="text" id="cloudRepoInput" class="ai-key-input" placeholder="usuario/repositorio-privado"
+            autocapitalize="off" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="ai-key-row">
+          <input type="password" id="cloudTokenInput" class="ai-key-input" placeholder="Token de GitHub (github_pat_…)"
+            autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button class="ai-key-save" onclick="connectCloudBackup()">Conectar</button>
+        </div>
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" class="ai-key-help">Crear token en GitHub ↗</a>
+      </div>
+      <div class="backup-buttons" id="cloudActions">
+        <button class="backup-btn" onclick="runCloudBackup({ manual: true })">Subir ahora</button>
+        <button class="backup-btn" onclick="restoreCloudBackup()">Restaurar</button>
+        <button class="backup-btn destructive" onclick="disconnectCloudBackup()">Desconectar</button>
+      </div>
+    </div>
+    <div class="backup-section settings-section">
+      <div class="backup-title">Copia manual</div>
+      <div class="backup-buttons">
+        <button class="backup-btn export" onclick="exportData()">Exportar datos</button>
+        <button class="backup-btn import" onclick="document.getElementById('importFile').click()">Importar datos</button>
+        <input type="file" id="importFile" class="file-input-hidden" accept=".json" onchange="importData(event)">
+      </div>
+    </div>
+    <div class="backup-section settings-section">
+      <div class="backup-title">AI Nutrición (Gemini)</div>
+      <div class="ai-key-row">
+        <input type="password" id="geminiKeyInput" class="ai-key-input"
+          placeholder="Pega tu API key de Google AI Studio"
+          value="">
+        <button class="ai-key-save" onclick="saveGeminiKey(document.getElementById('geminiKeyInput').value)">Guardar</button>
+      </div>
+      <a href="https://aistudio.google.com/apikey" target="_blank" class="ai-key-help">Obtener key gratis en Google AI Studio ↗</a>
+    </div>
+  </div>
+</div>
+
 <div class="rm-calc-overlay" id="exHistOverlay" onclick="if(event.target===this) closeExHistory()">
   <div class="rm-calc-modal">
     <div class="rm-calc-drag" data-sheet-handle>
@@ -1252,13 +1267,14 @@ input.file-input-hidden { display: none; }
     <div class="rm-calc-drag" data-sheet-handle>
       <div class="sheet-grabber"></div>
       <div class="rm-calc-header">
-        <h3>Fase actual</h3>
+        <h3>Ronda y fase</h3>
         <button class="rm-calc-close" onclick="closePhaseConfig()" aria-label="Cerrar">✕</button>
       </div>
     </div>
-    <div class="rm-calc-sub">El semáforo solo mira los datos desde la fecha de inicio. Cámbialo en cada ronda.</div>
+    <div class="rm-calc-sub">Todo Progreso (semáforo, fuerza y análisis) mira los datos desde la fecha de inicio. Cámbialo al empezar cada ronda.</div>
     <div class="phase-form">
-      <div class="rm-calc-field full"><label for="phTipo">Tipo</label>
+      <div class="rm-calc-field"><label for="phRonda">Ronda</label><input type="number" inputmode="numeric" id="phRonda" min="1"></div>
+      <div class="rm-calc-field"><label for="phTipo">Tipo</label>
         <select id="phTipo"><option value="hipertrofia">Hipertrofia</option><option value="definicion">Definición</option></select></div>
       <div class="rm-calc-field"><label for="phInicio">Inicio</label><input type="date" id="phInicio"></div>
       <div class="rm-calc-field"><label for="phObjetivo">Fecha objetivo</label><input type="date" id="phObjetivo"></div>
@@ -1267,7 +1283,7 @@ input.file-input-hidden { display: none; }
       <div class="rm-calc-field"><label for="phCarb">Carbos (g)</label><input type="number" inputmode="numeric" id="phCarb"></div>
       <div class="rm-calc-field"><label for="phFat">Grasa (g)</label><input type="number" inputmode="numeric" id="phFat"></div>
     </div>
-    <button class="save-btn" onclick="savePhaseConfig()">Guardar fase</button>
+    <button class="save-btn" onclick="savePhaseConfig()">Guardar</button>
   </div>
 </div>
 
@@ -1337,11 +1353,6 @@ input.file-input-hidden { display: none; }
 <script src="semaforo.js"></script>
 <script src="analisis.js"></script>
 <script>
-const GOAL = {
-  ronda: 11, fase: 'Hipertrofia',
-  fechaInicio: '2026-10-26', fechaRevision: '2026-12-21',
-  kcalTarget: 2700,
-};
 
 const MACROS = { prot: 160, carb: 330, fat: 75 };
 
@@ -1545,9 +1556,9 @@ function renderWorkoutWeightBar() {
   if (el) el.innerHTML = renderDailyWeightBar();
 }
 
-// Nº de semana de la ronda (1 = semana que contiene GOAL.fechaInicio) para la semana de refDate.
+// Nº de semana de la ronda (1 = semana que contiene el inicio de la ronda) para la semana de refDate.
 function getRoundWeekNumber(refDate) {
-  const start = getWeekRange(new Date(GOAL.fechaInicio + 'T00:00:00')).mon;
+  const start = getWeekRange(new Date(roundStart() + 'T00:00:00')).mon;
   const cur = getWeekRange(refDate).mon;
   const weeks = Math.round((cur - start) / (7 * 86400000)) + 1;
   return weeks >= 1 ? weeks : null;
@@ -1595,7 +1606,7 @@ function switchTab(tab) {
   document.getElementById('sec-' + tab).classList.add('active');
   document.getElementById('saveBar').style.display = selectedVia ? '' : 'none';
   document.getElementById('aiChatFab').classList.toggle('visible', tab === 'diet');
-  if (tab === 'history') { renderProgress(); renderCloudBackupStatus(); }
+  if (tab === 'history') renderProgress();
   if (tab === 'diet') renderDiet();
 }
 
@@ -1937,7 +1948,7 @@ function openExHistory(ei) {
   const sessions = getExerciseSessions(via.id, ei);
   document.getElementById('exHistTitle').textContent = ex.name;
   const def = exDef(resolveSlotExerciseId(via.id, ei));
-  document.getElementById('exHistSub').textContent = `Objetivo ${ex.sets}×${ex.reps} · Ronda ${GOAL.ronda}` + (sessions.length ? ` · ${sessions.length} ${sessions.length === 1 ? 'sesión' : 'sesiones'}` : '') + (def && def.extraLoadKg ? ` · 1RM con +${def.extraLoadKg} kg de barra` : '');
+  document.getElementById('exHistSub').textContent = `Objetivo ${ex.sets}×${ex.reps} · ${roundLabel()}` + (sessions.length ? ` · ${sessions.length} ${sessions.length === 1 ? 'sesión' : 'sesiones'}` : '') + (def && def.extraLoadKg ? ` · 1RM con +${def.extraLoadKg} kg de barra` : '');
 
   let html = '';
   if (sessions.length === 0) {
@@ -2848,219 +2859,32 @@ function renderDiet() {
 // PROGRESS & HISTORY
 
 function renderProgress() {
-  // El semáforo resume toda la fase (no cambia de un entreno a otro): vive aquí, arriba de Progreso.
-  let html = '<div id="semaforoCard"></div>' + renderGoalCard();
-  html += `<div class="segmented">
-    <button class="filter-btn active" id="pt-resumen" onclick="switchProgressView('resumen')">Resumen</button>
-    <button class="filter-btn" id="pt-ejercicios" onclick="switchProgressView('ejercicios')">Ejercicios</button>
-    <button class="filter-btn" id="pt-analisis" onclick="switchProgressView('analisis')">Análisis</button>
-    <button class="filter-btn" id="pt-registros" onclick="switchProgressView('registros')">Registros</button>
-  </div><div id="progressContent"></div>
-  <button class="share-btn" onclick="shareProgress()">📤 Compartir mi progreso</button>`;
-  document.getElementById('historyInner').innerHTML = html;
+  // Arriba, el semáforo (resume la ronda: peso, cintura y fuerza). Debajo, el detalle.
+  document.getElementById('historyInner').innerHTML = `<div id="semaforoCard"></div>
+    <div class="segmented">
+      <button class="filter-btn" id="pt-fuerza" onclick="switchProgressView('fuerza')">Fuerza</button>
+      <button class="filter-btn" id="pt-historial" onclick="switchProgressView('historial')">Historial</button>
+    </div><div id="progressContent"></div>`;
   renderSemaforo();
-  switchProgressView('resumen');
+  switchProgressView(progressView);
 }
 
+let progressView = 'fuerza';
 function switchProgressView(view) {
-  ['resumen','ejercicios','analisis','registros'].forEach(v => {
+  progressView = view === 'historial' ? 'historial' : 'fuerza';
+  ['fuerza', 'historial'].forEach(v => {
     const b = document.getElementById('pt-' + v);
-    if (b) b.classList.toggle('active', v === view);
+    if (b) b.classList.toggle('active', v === progressView);
   });
   const c = document.getElementById('progressContent');
   if (!c) return;
-  switch(view) {
-    case 'resumen': c.innerHTML = buildSummaryView(); break;
-    case 'ejercicios': c.innerHTML = buildExerciseView(); break;
-    case 'analisis': c.innerHTML = buildAnalysisView(); break;
-    case 'registros': c.innerHTML = buildHistoryEntries(); break;
-  }
+  c.innerHTML = progressView === 'historial' ? buildHistoryEntries() : buildAnalysisView();
 }
 
-function renderGoalCard() {
-  const today = new Date();
-  const review = new Date(GOAL.fechaRevision + 'T12:00:00');
-  const daysLeft = Math.max(0, Math.ceil((review - today) / 86400000));
-  const weightHist = getWeightHistory();
-  const latest = weightHist.length > 0 ? weightHist[weightHist.length - 1].weight : null;
-  const weekAgo = weightHist.length > 0 ? weightHist.filter(w => new Date(w.date) <= new Date(Date.now() - 7 * 86400000)).slice(-1)[0] : null;
-  const trend = (latest && weekAgo) ? (latest - weekAgo.weight) : null;
-  return `<div class="goal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <div><span class="goal-badge">Ronda ${GOAL.ronda}</span><span class="goal-fase">${GOAL.fase}</span></div>
-      <span class="goal-countdown">${daysLeft}d restantes</span>
-    </div>
-    <div class="goal-weight-row">
-      <span class="goal-current">${latest ? latest.toFixed(1) : '—'}</span>
-      <span style="font-size:11px;color:var(--text3);margin-left:6px;">kg actual</span>
-      ${trend !== null ? `<span style="margin-left:auto;font-size:12px;font-weight:600;color:${trend < 0 ? 'var(--accent)' : trend > 0 ? 'var(--orange)' : 'var(--text3)'}">${trend > 0 ? '+' : ''}${trend.toFixed(1)}kg / 7d</span>` : ''}
-    </div>
-  </div>`;
-}
-
-function shareProgress() {
-  const weightHist = getWeightHistory();
-  const latestW = weightHist.length > 0 ? weightHist[weightHist.length - 1].weight : 0;
-  const { mon, sun } = getWeekRange(new Date());
-  let workoutsThisWeek = 0;
-  Object.keys(localStorage).filter(k => k.startsWith('workout-')).forEach(k => {
-    const d = getStorage(k);
-    if (!d || !d.date || d.rest) return;
-    const dt = new Date(d.date + 'T12:00:00');
-    if (dt >= mon && dt <= sun) workoutsThisWeek++;
-  });
-  const review = new Date(GOAL.fechaRevision + 'T12:00:00');
-  const daysLeft = Math.max(0, Math.ceil((review - new Date()) / 86400000));
-
-  const topPRs = [];
-  PROGRAM.vias.forEach(via => {
-    via.exercises.forEach((ex, ei) => {
-      const pr = getAllTimePR(via.id, ei);
-      if (pr > 0) topPRs.push({ name: ex.name, weight: pr });
-    });
-  });
-  topPRs.sort((a, b) => b.weight - a.weight);
-
-  let text = `💪 Mi progreso – Ronda ${GOAL.ronda} (${GOAL.fase})\n`;
-  text += `⚖️ Peso: ${latestW ? latestW.toFixed(1) : '—'}kg\n`;
-  text += `🏋️ ${workoutsThisWeek} entrenos esta semana\n`;
-  text += `📅 ${daysLeft} días para revisión\n`;
-  if (topPRs.length > 0) {
-    text += `\n★ Top PRs:\n`;
-    topPRs.slice(0, 5).forEach(p => { text += `  ${p.name}: ${p.weight}kg\n`; });
-  }
-
-  if (navigator.share) {
-    navigator.share({ title: 'Mi Progreso Fitness', text }).catch(() => {});
-  } else if (navigator.clipboard) {
-    navigator.clipboard.writeText(text).then(() => showToast('Copiado al portapapeles'));
-  } else {
-    showToast('Compartir no disponible');
-  }
-}
-
-function buildSummaryView() {
-  let html = '';
-  const weightHist = getWeightHistory();
-  const latestW = weightHist.length > 0 ? weightHist[weightHist.length - 1].weight : 0;
-  const doneSessions = getWeekCompletedSessions(new Date());
-  const mainSessionsCount = PROGRAM.sessions.filter(s => !s.bonus).length;
-  const workoutsThisWeek = PROGRAM.sessions.filter(s => !s.bonus && doneSessions.has(s.id)).length;
-
-  html += `<div class="metrics-row">
-    <div class="metric-card"><div class="metric-value" style="color:var(--text)">${latestW ? latestW.toFixed(1) : '—'}</div><div class="metric-label">Peso (kg)</div></div>
-    <div class="metric-card"><div class="metric-value" style="color:var(--accent)">${workoutsThisWeek}/${mainSessionsCount}</div><div class="metric-label">Entrenos sem.</div></div>
-  </div>`;
-
-  // Daily weight chart
-  if (weightHist.length > 1) {
-    html += `<div class="section-title">⚖️ Peso diario</div>`;
-    const recent = weightHist.slice(-30);
-    const vals = recent.map(w => w.weight);
-    const maxP = Math.max(...vals);
-    const minP = Math.min(...vals);
-    const range = maxP - minP || 1;
-    html += `<div class="chart-card">
-      <div style="display:flex;align-items:flex-end;gap:2px;height:60px;">`;
-    recent.forEach((w, i) => {
-      const pct = ((w.weight - minP + 0.5) / (range + 1)) * 100;
-      const isLast = i === recent.length - 1;
-      html += `<div style="flex:1;height:${pct}%;min-height:4px;border-radius:3px 3px 0 0;background:${isLast ? 'var(--green)' : 'var(--accent)'};opacity:${isLast ? 1 : 0.5};" title="${w.date}: ${w.weight}kg"></div>`;
-    });
-    const avg7 = vals.slice(-7).reduce((a, b) => a + b, 0) / Math.min(7, vals.length);
-    html += `</div>
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:4px;">
-        <span>${vals[0].toFixed(1)}kg</span><span>x̄7d: ${avg7.toFixed(1)}kg</span><span>${vals[vals.length - 1].toFixed(1)}kg</span>
-      </div></div>`;
-  } else {
-    html += `<div class="empty-state"><p>Registra tu peso desde la pestaña Registro para ver la evolución aquí.</p></div>`;
-  }
-
-  // Weekly summary
-  html += buildWeeklySummary();
-  return html;
-}
-
-function buildWeeklySummary() {
-  const { mon, sun } = getWeekRange(new Date());
-  const weekWorkouts = [];
-  let totalSets = 0, totalExercises = 0;
-  Object.keys(localStorage).filter(k => k.startsWith('workout-')).forEach(k => {
-    const d = getStorage(k);
-    if (!d || !d.date || d.rest) return;
-    const dt = new Date(d.date + 'T12:00:00');
-    if (dt >= mon && dt <= sun) {
-      weekWorkouts.push(d);
-      (d.exercises || []).forEach(ex => {
-        let exCounted = false;
-        ex.sets.forEach(s => {
-          if (s.done) { totalSets++; if (!exCounted) { totalExercises++; exCounted = true; } }
-        });
-      });
-    }
-  });
-  if (weekWorkouts.length === 0) return '';
-
-  const cardioCount = weekWorkouts.filter(w => w.cardio).length;
-  const prsThisWeek = [];
-  weekWorkouts.forEach(w => {
-    (w.exercises || []).forEach(ex => {
-      const maxW = Math.max(...ex.sets.map(s => parseFloat(s.weight) || 0));
-      const id = getSavedExerciseId(ex, w.date);
-      if (!id) return;
-      const pr = getAllTimePR(null, 0, id);
-      if (maxW > 0 && maxW >= pr) prsThisWeek.push({ name: ex.name, weight: maxW });
-    });
-  });
-
-  let html = `<div class="weekly-summary-card">
-    <div class="weekly-summary-title">📊 Resumen semanal</div>
-    <div class="ws-row"><span class="ws-label">Sesiones</span><span class="ws-val">${weekWorkouts.length}</span></div>
-    <div class="ws-row"><span class="ws-label">Ejercicios</span><span class="ws-val">${totalExercises}</span></div>
-    <div class="ws-row"><span class="ws-label">Series completadas</span><span class="ws-val">${totalSets}</span></div>
-    <div class="ws-row"><span class="ws-label">Cardio</span><span class="ws-val">${cardioCount}/${weekWorkouts.length}</span></div>`;
-  if (prsThisWeek.length > 0) {
-    html += `<div class="ws-row"><span class="ws-label">★ PRs esta semana</span><span class="ws-val" style="color:var(--accent)">${prsThisWeek.length}</span></div>`;
-  }
-  html += `</div>`;
-  return html;
-}
-
-// ─── Progreso por ejercicio: solo la ronda actual ─────────────────────
-// Las rondas anteriores siguen guardadas, pero aquí no se mezclan: otros ejercicios,
-// otras máquinas y otros rangos de reps hacen la comparación confusa.
-function roundStart() { return GOAL.fechaInicio; }
-
-function buildExerciseView() {
-  let html = `<div class="viz-note">Ronda ${GOAL.ronda}, desde el ${formatSessionDate(roundStart())}. Cada gráfica es el 1RM estimado de tu mejor serie de cada sesión (con la barra guiada y el peso corporal incluidos donde toca).</div>`;
-  PROGRAM.vias.forEach(via => {
-    html += `<div class="progress-via-header">${via.name} · ${via.subtitle}</div>`;
-    via.exercises.forEach((ex, ei) => {
-      const id = resolveSlotExerciseId(via.id, ei);
-      const def = exDef(id);
-      const hist = getIdSessions(id).filter(h => h.best && h.date >= roundStart());
-      const name = escapeHtml(ex.name);
-      html += `<div class="progress-ex">`;
-      if (!def || def.loadModel === 'none') {
-        html += `<div class="progress-ex-head"><span class="progress-ex-name">${name}</span><span class="progress-no-data">Sin carga</span></div>`;
-      } else if (hist.length === 0) {
-        html += `<div class="progress-ex-head"><span class="progress-ex-name">${name}</span><span class="progress-no-data">Sin datos esta ronda</span></div>`;
-      } else {
-        const last = hist[hist.length - 1].best;
-        const trend = Math.round((last.e1rm - hist[0].best.e1rm) * 10) / 10;
-        html += `<div class="progress-ex-head">
-          <span class="progress-ex-name">${name}</span>
-          <span class="progress-ex-val">${last.e1rm}<span class="progress-ex-unit"> kg</span></span>
-          ${hist.length > 1 ? `<span class="progress-trend ${trend > 0 ? 'up' : trend < 0 ? 'down' : ''}">${trend > 0 ? '+' : ''}${trend.toFixed(1)}</span>` : ''}
-        </div>
-        <div class="progress-ex-sub">Última: ${last.raw} kg × ${last.reps}${def.extraLoadKg ? ` (+${def.extraLoadKg} barra)` : ''}${def.loadModel === 'bodyweight' ? ' + peso corporal' : ''} · ${hist.length} ${hist.length === 1 ? 'sesión' : 'sesiones'}</div>
-        ${hist.length > 1 ? exerciseChartSvg(hist) : ''}`;
-      }
-      html += `</div>`;
-    });
-  });
-  return html;
-}
+// ─── Ronda y fase: una sola, la que se edita con el lápiz del semáforo ('phase-config') ───
+function roundStart() { return getPhaseConfig().inicio; }
+function roundLabel() { return 'Ronda ' + getPhaseConfig().ronda; }
+function phaseTipoLabel(ph) { return (ph || getPhaseConfig()).tipo === 'definicion' ? 'Definición' : 'Hipertrofia'; }
 
 function exerciseChartSvg(hist) {
   const W = 340, H = 92, padL = 30, padR = 8, padT = 8, padB = 18;
@@ -3134,7 +2958,14 @@ const SEMAFORO_COLLAPSED_KEY = 'semaforo-collapsed'; // preferencia de vista, no
 
 function getPhaseConfig() { return SemaforoLib.normalizePhase(getStorage(SemaforoLib.PHASE_KEY)); }
 function ensurePhaseConfig() {
-  if (!getStorage(SemaforoLib.PHASE_KEY)) setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE));
+  const cur = getStorage(SemaforoLib.PHASE_KEY);
+  if (!cur) { setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE)); return; }
+  // Antes había dos fechas (ronda 26 oct–21 dic y fase 27 nov–16 dic); ahora una sola: 26 oct–16 dic.
+  if (cur.ronda == null) {
+    const upd = Object.assign({}, cur, { ronda: SemaforoLib.DEFAULT_PHASE.ronda });
+    if (cur.inicio === '2026-11-27') upd.inicio = SemaforoLib.DEFAULT_PHASE.inicio;
+    setStorage(SemaforoLib.PHASE_KEY, upd);
+  }
 }
 function semaforoStore() {
   const out = {};
@@ -3154,7 +2985,7 @@ function renderSemaforo() {
   try { res = computeSemaforo(); } catch (e) { console.warn('Semáforo', e); el.innerHTML = ''; return; }
   const ph = res.fase;
   const collapsed = localStorage.getItem(SEMAFORO_COLLAPSED_KEY) === '1';
-  const tipo = ph.tipo === 'definicion' ? 'Definición' : 'Hipertrofia';
+  const tipo = `Ronda ${ph.ronda} · ${phaseTipoLabel(ph)}`;
   const v = res.veredicto;
   const days = !res.empezada ? `Empieza el ${formatSessionDate(ph.inicio)}`
     : res.diasRestantes > 0 ? `${res.diasRestantes} ${res.diasRestantes === 1 ? 'día' : 'días'} hasta el ${formatSessionDate(ph.objetivo)}`
@@ -3179,7 +3010,7 @@ function renderSemaforo() {
   el.innerHTML = `<div class="sem-card ${collapsed ? 'sem-collapsed' : ''}">
     <div class="sem-head">
       <span class="sem-title">Semáforo <span class="sem-phase">${tipo}</span>${collapsed ? `<span class="sem-dots">${res.filas.map(r => `<span class="sem-dot ${r.color}"></span>`).join('')}</span>` : ''}</span>
-      <button class="sem-icon-btn" onclick="openPhaseConfig()" aria-label="Editar fase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      <button class="sem-icon-btn" onclick="openPhaseConfig()" aria-label="Editar ronda y fase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
       <button class="sem-icon-btn" onclick="toggleSemaforo()" aria-label="${collapsed ? 'Mostrar detalle' : 'Ocultar detalle'}" aria-expanded="${!collapsed}"><svg class="sem-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
     <div class="sem-rows">${rows}</div>
@@ -3350,7 +3181,7 @@ async function renderFotos() {
   }).join('');
   const pending = all.filter(r => !r.sha).length;
   document.getElementById('fotosStatus').textContent = !all.length ? 'Toca un hueco para hacer la foto o elegirla de la galería.'
-    : !isCloudBackupConfigured() ? 'Solo en este móvil: activa la copia automática en Progreso para guardarlas también en GitHub.'
+    : !isCloudBackupConfigured() ? 'Solo en este móvil: activa la copia automática en Ajustes (⚙️, arriba) para guardarlas también en GitHub.'
     : pending ? `${pending} ${pending === 1 ? 'foto pendiente' : 'fotos pendientes'} de subir a GitHub` : '✓ Todas copiadas en GitHub';
   renderFotosCompare(all);
 }
@@ -3525,6 +3356,7 @@ function semaforoChartSvg(res) {
 
 function openPhaseConfig() {
   const c = getPhaseConfig();
+  document.getElementById('phRonda').value = c.ronda;
   document.getElementById('phTipo').value = c.tipo;
   document.getElementById('phInicio').value = c.inicio;
   document.getElementById('phObjetivo').value = c.objetivo;
@@ -3539,17 +3371,21 @@ function closePhaseConfig() { dismissLayer(document.getElementById('phaseOverlay
 function savePhaseConfig() {
   const val = id => document.getElementById(id).value;
   const cfg = {
+    ronda: parseInt(val('phRonda'), 10),
     tipo: val('phTipo') === 'definicion' ? 'definicion' : 'hipertrofia',
     inicio: val('phInicio'), objetivo: val('phObjetivo'),
     kcal: parseFloat(val('phKcal')), prot: parseFloat(val('phProt')), carb: parseFloat(val('phCarb')), fat: parseFloat(val('phFat')),
   };
+  if (!(cfg.ronda >= 1)) { showToast('Pon el número de ronda'); return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(cfg.inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(cfg.objetivo)) { showToast('Pon las dos fechas'); return; }
   if (cfg.objetivo < cfg.inicio) { showToast('La fecha objetivo es anterior al inicio'); return; }
   if (['kcal', 'prot', 'carb', 'fat'].some(k => !(cfg[k] >= 0))) { showToast('Revisa kcal y macros'); return; }
   setStorage(SemaforoLib.PHASE_KEY, cfg);
   closePhaseConfig();
-  renderSemaforo();
-  showToast('Fase guardada');
+  const hist = document.getElementById('sec-history');
+  if (hist && hist.classList.contains('active')) renderProgress(); else renderSemaforo();
+  renderWeekOverview();
+  showToast('Ronda y fase guardadas');
 }
 
 // ─── Análisis de progreso de cargas (lógica en analisis.js) ─────────
@@ -3560,9 +3396,9 @@ let analysisRange = 'ronda';
 
 function analysisRangeDef(range) {
   const today = toLocalDateStr(new Date());
-  if (range === 'fase') { const f = getPhaseConfig(); return { desde: f.inicio, label: `Fase (${f.tipo === 'definicion' ? 'definición' : 'hipertrofia'}) desde el ${formatSessionDate(f.inicio)}` }; }
   if (range === '8sem') { const d = new Date(); d.setDate(d.getDate() - 56); return { desde: toLocalDateStr(d), label: 'Últimas 8 semanas' }; }
-  return { desde: GOAL.fechaInicio, label: `Ronda ${GOAL.ronda} desde el ${formatSessionDate(GOAL.fechaInicio)}`, hasta: today };
+  const f = getPhaseConfig();
+  return { desde: f.inicio, label: `${roundLabel()} (${phaseTipoLabel(f).toLowerCase()}) desde el ${formatSessionDate(f.inicio)}`, hasta: today };
 }
 
 function computeAnalysis() {
@@ -3580,12 +3416,13 @@ function analysisPrompt(def, res) {
     semaforo = `${sem.veredicto.texto} — ` + sem.filas.map(f => `${f.label}: ${f.frase}`).join(' · ');
   } catch (e) {}
   if (!peso) { const h = getWeightHistory(); if (h.length) peso = `último registro ${h[h.length - 1].weight} kg (${h[h.length - 1].date})`; }
-  return AnalisisLib.buildPrompt(res, { fase: getPhaseConfig(), ronda: `${GOAL.ronda} (${GOAL.fase}) desde ${GOAL.fechaInicio}`, rango: def.label, peso, semaforo });
+  return AnalisisLib.buildPrompt(res, { fase: getPhaseConfig(), ronda: `${getPhaseConfig().ronda} (${phaseTipoLabel().toLowerCase()}) desde ${roundStart()}`, rango: def.label, peso, semaforo });
 }
 
 function buildAnalysisView() {
   const { def, res } = computeAnalysis();
-  const tabs = [['ronda', `Ronda ${GOAL.ronda}`], ['fase', 'Fase'], ['8sem', '8 semanas']]
+  if (analysisRange !== '8sem') analysisRange = 'ronda';
+  const tabs = [['ronda', roundLabel()], ['8sem', 'Últimas 8 semanas']]
     .map(([k, l]) => `<button class="rm-calc-tab ${analysisRange === k ? 'active' : ''}" onclick="setAnalysisRange('${k}')">${l}</button>`).join('');
   const s = res.resumen;
   let html = `<div class="rm-calc-tabs ana-range">${tabs}</div>
@@ -3596,6 +3433,10 @@ function buildAnalysisView() {
       <div class="metric-card"><div class="metric-value" style="color:var(--red)">${s.bajan}</div><div class="metric-label">Bajan</div></div>
       <div class="metric-card"><div class="metric-value" style="color:var(--orange)">${s.conAlertas}</div><div class="metric-label">A revisar</div></div>
     </div>`;
+
+  if (res.molestiasDia && res.molestiasDia.length) {
+    html += `<div class="ana-alerts" style="margin:0 0 12px"><span class="ana-alert nota">Molestias en notas del día: ${res.molestiasDia.map(m => `${m.fecha} («${escapeHtml(m.nota)}»)`).join(' · ')}</span></div>`;
+  }
 
   const saved = getStorage(ANALYSIS_AI_KEY);
   const savedHere = saved && saved.range === analysisRange ? saved : null;
@@ -3618,7 +3459,7 @@ function buildAnalysisView() {
     const cls = e.tendencia === 'sube' ? 'up' : e.tendencia === 'baja' ? 'down' : '';
     const last3 = e.sesiones.slice(-3).reverse().map(x => {
       const meta = [x.rir != null ? `RIR ${x.rir >= 3 ? '3+' : x.rir}` : ''].filter(Boolean).join(' · ');
-      const notes = [x.nota, x.notaDia ? `Día: ${x.notaDia}` : ''].filter(Boolean).map(escapeHtml).join(' · ');
+      const notes = x.nota ? escapeHtml(x.nota) : '';
       return `<div>${formatSessionDate(x.date)} · ${escapeHtml(x.series)}${meta ? ' · ' + meta : ''}${notes ? ` · <span class="note">${notes}</span>` : ''}</div>`;
     }).join('');
     html += `<div class="progress-ex">
@@ -3633,10 +3474,6 @@ function buildAnalysisView() {
     </div>`;
   });
 
-  if (res.notasDia.length) {
-    html += `<div class="section-title">📝 Notas del día</div><div class="ana-notes">` +
-      res.notasDia.slice().reverse().map(n => `<div class="ana-note"><div class="ana-note-date">${formatSessionDate(n.date)}${n.sesion ? ' · ' + escapeHtml(n.sesion) : ''}${n.valoracion ? ' · ' + (RATINGS.find(r => r.v === n.valoracion) || {}).emo + ' ' + n.valoracion + '/5' : ''}</div>${escapeHtml(n.nota)}</div>`).join('') + `</div>`;
-  }
   return html;
 }
 
@@ -3821,6 +3658,12 @@ function showToast(msg) {
 
 // LAYERS (sheets, timer): present/dismiss with CSS transitions so they can be
 // interrupted mid-flight; sheets can be dragged down to dismiss.
+function openSettings() {
+  renderCloudBackupStatus();
+  presentLayer(document.getElementById('settingsOverlay'));
+}
+function closeSettings() { dismissLayer(document.getElementById('settingsOverlay')); }
+
 function presentLayer(root) {
   root.classList.add('active');
   root.offsetHeight; // commit the hidden state so the transition runs
@@ -3889,6 +3732,7 @@ enableSheetDrag(document.getElementById('exHistOverlay'), document.querySelector
 enableSheetDrag(document.getElementById('exImgOverlay'), document.querySelector('#exImgOverlay .rm-calc-modal'), () => closeExImage());
 enableSheetDrag(document.getElementById('phaseOverlay'), document.querySelector('#phaseOverlay .rm-calc-modal'), () => closePhaseConfig());
 enableSheetDrag(document.getElementById('medidasOverlay'), document.querySelector('#medidasOverlay .rm-calc-modal'), () => closeMedidas());
+enableSheetDrag(document.getElementById('settingsOverlay'), document.querySelector('#settingsOverlay .rm-calc-modal'), () => closeSettings());
 enableSheetDrag(document.getElementById('fotosOverlay'), document.querySelector('#fotosOverlay .rm-calc-modal'), () => closeFotos());
 
 // Hairline under the nav bar only when content scrolls beneath it
@@ -4201,7 +4045,7 @@ function buildAiContext() {
 
   return `Eres un asistente de nutrición conciso. Responde en español, máximo 2-3 frases.
 Contexto del usuario:
-- Plan objetivo: ${GOAL.kcalTarget} kcal/día (${GOAL.fase}). Macros: ${MACROS.prot}g proteína, ${MACROS.carb}g carbos, ${MACROS.fat}g grasa.
+- Plan objetivo: ${getPhaseConfig().kcal} kcal/día (${phaseTipoLabel()}). Macros: ${getPhaseConfig().prot}g proteína, ${getPhaseConfig().carb}g carbos, ${getPhaseConfig().fat}g grasa.
 - Plan de comidas de referencia (fijo, no cambia día a día):
 ${mealsRef}
 - Extras habituales de referencia: ${extrasRef}.
@@ -4216,7 +4060,7 @@ async function sendAiMsg() {
 
   const key = getGeminiKey();
   if (!key) {
-    showToast('Configura tu API key en Progreso → AI Nutrición');
+    showToast('Configura tu API key en Ajustes (⚙️, arriba)');
     return;
   }
 
