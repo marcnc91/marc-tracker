@@ -3439,10 +3439,10 @@ function buildAnalysisView() {
   }
 
   const saved = getStorage(ANALYSIS_AI_KEY);
-  const savedHere = saved && saved.range === analysisRange ? saved : null;
+  const savedHere = saved && saved.v === 2 && saved.range === analysisRange ? saved : null; // v2: formato corto (3-5 puntos)
   html += `<div class="ana-ai">
     <div class="ana-ai-title">Revisión con IA</div>
-    <div class="ana-ai-sub">Manda la evolución de cargas, RIR, notas de ejercicios, notas del día, la fase y el semáforo para que te diga qué va bien, qué revisar y qué ajustar.</div>
+    <div class="ana-ai-sub">Te dice en 3-5 puntos en qué centrarte ahora, a partir de tus cargas, RIR, notas, valoraciones, la fase y el semáforo.</div>
     <div class="ana-ai-btns">
       <button class="ana-btn" id="anaAiBtn" onclick="runAnalysisAI()" ${res.ejercicios.length ? '' : 'disabled'}>✨ Analizar con IA</button>
       <button class="ana-btn secondary" onclick="copyAnalysisPrompt()" ${res.ejercicios.length ? '' : 'disabled'}>Copiar para Claude</button>
@@ -3511,14 +3511,14 @@ async function runAnalysisAI() {
   try {
     const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${key}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: analysisPrompt(def, res) }] }] }),
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: analysisPrompt(def, res) }] }], generationConfig: { maxOutputTokens: 700, temperature: 0.4 } }),
     });
     const data = await resp.json();
     if (data.error) throw new Error(data.error.message || 'error de la API');
     const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
     if (!reply) throw new Error('sin respuesta (' + (data?.candidates?.[0]?.finishReason || '?') + ')');
     const fecha = toLocalDateStr(new Date());
-    try { localStorage.setItem(ANALYSIS_AI_KEY, JSON.stringify({ range, fecha, texto: reply })); } catch (e) {}
+    try { localStorage.setItem(ANALYSIS_AI_KEY, JSON.stringify({ v: 2, range, fecha, texto: reply })); } catch (e) {}
     if (analysisRange === range) out.innerHTML = aiTextToHtml(reply) + `<div class="ana-out-meta">Análisis del ${formatSessionDate(fecha)} · Gemini</div>`;
   } catch (err) {
     out.innerHTML = `<div class="ana-out-meta" style="color:var(--red)">No se pudo analizar: ${escapeHtml(err.message || 'revisa internet o la API key')}</div>`;
