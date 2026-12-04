@@ -128,3 +128,26 @@ test('veredicto global = la peor fila, con días hasta la fecha objetivo', () =>
   assert.equal(sum.filas.length, 3);
   assert.doesNotThrow(() => JSON.stringify(sum));
 });
+
+test('consejos: por qué y qué hacer en cada luz que no está en verde', () => {
+  const ph = S.normalizePhase(HIP);
+  const peso = (value, color) => S.consejo({ key: 'peso', color, value, objetivo: { min: 0.1, max: 0.3 }, rangoTexto: '+0,10 a +0,30 kg/sem' }, ph);
+  assert.equal(peso(0.2, 'green'), null);
+  assert.match(peso(0.5, 'red').porque, /más rápido/);
+  assert.match(peso(0.5, 'red').hacer[0], /Quita/);
+  assert.match(peso(0.02, 'amber').porque, /Casi no ganas/);
+  assert.match(peso(0.02, 'amber').hacer[0], /Añade/);
+  assert.ok(peso(0.02, 'amber').revisar.some(x => /Pésate siempre igual/.test(x)));
+  const fuerza = S.consejo({ key: 'fuerza', color: 'red', value: 30, cuenta: 'sube', cuentan: 3, total: 10, objetivo: { min: 60, max: 100 }, rangoTexto: '≥ 60 % suben' }, ph);
+  assert.match(fuerza.porque, /Solo suben 3 de 10/);
+  assert.ok(fuerza.revisar.some(x => /antes de entrenar/.test(x)));
+  const sinDatos = S.consejo({ key: 'cintura', color: 'gray' }, ph);
+  assert.match(sinDatos.hacer[0], /Mídete/);
+  // definición: bajar demasiado rápido pide comer más
+  const def = S.normalizePhase(DEF);
+  const rapido = S.consejo({ key: 'peso', color: 'red', value: -0.9, objetivo: { min: -0.5, max: -0.25 }, rangoTexto: '−0,50 a −0,25 kg/sem' }, def);
+  assert.match(rapido.porque, /demasiado rápido/);
+  // compute() las añade a las filas
+  const r = S.compute({}, HIP, '2026-12-03');
+  assert.ok(r.filas.every(f => f.consejo && f.consejo.hacer.length));
+});

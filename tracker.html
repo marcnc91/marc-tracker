@@ -980,6 +980,15 @@ input.file-input-hidden { display: none; }
 .sem-row-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .sem-row-val.green { color: var(--sem-green-text); } .sem-row-val.amber { color: var(--sem-amber-text); } .sem-row-val.red { color: var(--sem-red-text); } .sem-row-val.gray { color: var(--sem-gray-text); }
 .sem-row-sub { grid-column: 2 / 4; font-size: 13px; color: var(--text2); line-height: 1.35; }
+.sem-why { grid-column: 2 / 4; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--text); }
+.sem-why summary { cursor: pointer; color: var(--tint); font-weight: 600; list-style: none; padding: 2px 0; }
+.sem-why summary::-webkit-details-marker { display: none; }
+.sem-why summary::after { content: ' ›'; display: inline-block; transition: transform 150ms ease; }
+.sem-why[open] summary::after { transform: rotate(90deg); }
+.sem-why p { margin: 6px 0 0; }
+.sem-why-h { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.02em; }
+.sem-why ul { margin: 4px 0 0; padding-left: 18px; }
+.sem-why li { margin: 3px 0; }
 .sem-row-range { grid-column: 2 / 4; font-size: 12px; color: var(--text3); font-variant-numeric: tabular-nums; }
 .sem-verdict { display: flex; align-items: center; gap: 10px; padding: 12px 0 4px; }
 .sem-verdict-pill { font-size: 15px; font-weight: 700; padding: 5px 12px; border-radius: 20px; color: var(--text); background: var(--fill); }
@@ -3004,6 +3013,7 @@ function renderSemaforo() {
       <span class="sem-row-val ${r.color}">${r.valorTexto}</span>
       <span class="sem-row-sub">${escapeHtml(r.frase)}</span>
       <span class="sem-row-range">Objetivo: ${escapeHtml(r.rangoTexto)}${escapeHtml(extra)}</span>
+      ${semConsejoHtml(r)}
     </div>`;
   }).join('');
   const missing = v.sinDatos.length && v.color !== 'gray' ? `<div class="sem-note">Sin datos suficientes en ${v.sinDatos.join(' y ').toLowerCase()}: el veredicto no lo tiene en cuenta.</div>` : '';
@@ -3303,6 +3313,19 @@ async function downloadMissingFotos() {
   } catch (e) { return 0; }
 }
 
+// Por qué está así la luz y qué hacer (lógica en semaforo.js). Abierto si está en rojo.
+function semConsejoHtml(r) {
+  const c = r.consejo;
+  if (!c) return '';
+  const li = a => a.map(x => `<li>${escapeHtml(x)}</li>`).join('');
+  return `<details class="sem-why ${r.color}"${r.color === 'red' ? ' open' : ''}>
+    <summary>${r.color === 'gray' ? 'Qué hace falta' : 'Por qué y qué hacer'}</summary>
+    ${r.color === 'gray' ? '' : `<p>${escapeHtml(c.porque)}</p>`}
+    ${c.hacer.length ? `<div class="sem-why-h">Qué hacer</div><ul>${li(c.hacer)}</ul>` : ''}
+    ${c.revisar.length ? `<div class="sem-why-h">Si no ves la causa, revisa</div><ul>${li(c.revisar)}</ul>` : ''}
+  </details>`;
+}
+
 function toggleSemaforo() {
   try { localStorage.setItem(SEMAFORO_COLLAPSED_KEY, localStorage.getItem(SEMAFORO_COLLAPSED_KEY) === '1' ? '0' : '1'); } catch (e) {}
   renderSemaforo();
@@ -3413,7 +3436,9 @@ function analysisPrompt(def, res) {
     const sem = computeSemaforo();
     const p = sem.filas.find(f => f.key === 'peso');
     if (p && p.mediaActual != null) peso = `media 7 días ${p.mediaActual} kg, ritmo ${p.valorTexto}`;
-    semaforo = `${sem.veredicto.texto} — ` + sem.filas.map(f => `${f.label}: ${f.frase}`).join(' · ');
+    const color = { green: 'VERDE', amber: 'ÁMBAR', red: 'ROJO', gray: 'SIN DATOS' };
+    semaforo = `${sem.veredicto.texto}\n` + sem.filas.map(f => `  - ${f.label} [${color[f.color] || f.color}]: ${f.frase} · objetivo ${f.rangoTexto}` +
+      (f.consejo && f.color !== 'green' && f.color !== 'gray' ? ` · causa probable: ${f.consejo.porque} · a revisar si no está claro: ${f.consejo.revisar.join(' / ')}` : '')).join('\n');
   } catch (e) {}
   if (!peso) { const h = getWeightHistory(); if (h.length) peso = `último registro ${h[h.length - 1].weight} kg (${h[h.length - 1].date})`; }
   return AnalisisLib.buildPrompt(res, { fase: getPhaseConfig(), ronda: `${getPhaseConfig().ronda} (${phaseTipoLabel().toLowerCase()}) desde ${roundStart()}`, rango: def.label, peso, semaforo });

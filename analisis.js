@@ -150,13 +150,14 @@
     const L = [];
     L.push('Eres mi entrenador. Soy principiante: háblame claro, sin tecnicismos (si usas uno, explícalo en pocas palabras).');
     L.push('Revisa mis datos y dime solo en qué me tengo que centrar ahora. Responde en español con este formato exacto:');
-    L.push('- Una frase de resumen: cómo voy en general.');
-    L.push('- Después, entre 3 y 5 puntos (viñetas), ordenados de más a menos importante. Cada punto: una acción concreta que pueda hacer en el próximo entreno, en 1-2 frases.');
+    L.push('- Una frase de resumen: cómo voy en general, citando el veredicto del semáforo.');
+    L.push('- Primero, un punto por cada luz del semáforo que NO esté en verde (ámbar o rojo): por qué está así según mis datos y cómo arreglarlo. Si con los datos no se puede saber la causa, dímelo y dame deberes concretos para esta semana: qué revisar o apuntar (alimentación y cantidades, lo que como antes de entrenar, sueño, estrés, cómo me peso o me mido…). Si una luz está «sin datos», dime qué tengo que apuntar.');
+    L.push('- Después, lo más importante del entreno, hasta llegar a 3-5 puntos en total (máximo 6 si el semáforo tiene varias luces mal). Cada punto: una acción concreta, en 1-2 frases.');
     L.push('Reglas:');
     L.push('- NO repases ejercicio por ejercicio ni músculo por músculo. Nombra un ejercicio solo si hay algo que destaque de verdad (lleva varias sesiones estancado o bajando, molestias, va al fallo, o le sobra margen claro) y di qué hacer (p. ej. «en remo bajo, sube a 45 kg»).');
     L.push('- Si todo va bien en algo, no lo comentes por separado: cabe en la frase de resumen.');
     L.push('- Ten en cuenta mis notas y valoraciones del día (sueño, energía, molestias) y la fase (dieta y objetivo).');
-    L.push('- Nada de introducciones, despedidas ni tablas. Máximo 120 palabras en total.');
+    L.push('- Nada de introducciones, despedidas ni tablas. Máximo 160 palabras en total.');
     L.push('- No inventes datos que no estén aquí. Si falta algo importante, dilo en un punto.');
     L.push('');
     L.push('## Contexto');
@@ -164,7 +165,7 @@
     if (c.ronda) L.push(`- Ronda: ${c.ronda}`);
     L.push(`- Período analizado: ${c.rango || `${res.desde || 'inicio'} → ${res.hasta || 'hoy'}`} · ${res.sesiones} sesiones · ${res.descansos} descansos`);
     if (c.peso) L.push(`- Peso corporal: ${c.peso}`);
-    if (c.semaforo) L.push(`- Semáforo de la fase: ${c.semaforo}`);
+    if (c.semaforo) L.push(`- Semáforo de la fase: ${c.semaforo}`); // una línea por luz, con color, objetivo y causa probable
     L.push('- e1RM = Epley con la carga total (en press en barra guiada se suman 15 kg de barra; en ejercicios de peso corporal se suma mi peso). "carga" es la serie más pesada.');
     L.push(`- Resumen: ${res.resumen.evaluados} ejercicios con 2+ sesiones · suben ${res.resumen.suben} · se mantienen ${res.resumen.mantienen} · bajan ${res.resumen.bajan}`);
     L.push('');
