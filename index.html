@@ -943,6 +943,12 @@ input.file-input-hidden { display: none; }
 }
 .daily-weight-input:focus { outline: none; box-shadow: 0 0 0 2px var(--tint); }
 .daily-weight-saved { font-size: 13px; color: var(--accent); font-weight: 600; }
+.daily-stats { gap: 8px; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; }
+.daily-stat { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.daily-stats label { font-size: 15px; width: 82px; }
+.daily-stats { flex-direction: column; align-items: stretch; }
+.daily-stats .daily-weight-input { width: 62px; }
+.daily-stats .daily-weight-saved { min-width: 10px; }
 
 /* ─── Share ─────────────────────────────────────────── */
 .share-btn {
@@ -2113,10 +2119,11 @@ function selectSession(sessionId) {
   renderExercises();
 }
 
-function selectRestDay() {
+function selectRestDay(kind) {
   // Solo selecciona la opción: hay que pulsar "Guardar" para confirmarla, igual que un entreno.
-  selectedSession = 'rest';
-  selectedVia = 'rest';
+  // kind: 'rest' (descanso) o 'alt' (entreno alternativo: correr, pádel, una clase…).
+  selectedSession = kind === 'alt' ? 'alt' : 'rest';
+  selectedVia = selectedSession;
   document.getElementById('saveBar').style.display = 'block';
   renderSessionSelector();
   renderExercises();
@@ -2130,7 +2137,7 @@ function onSessionSelectChange(value) {
     renderExercises();
     return;
   }
-  if (value === 'rest') { selectRestDay(); return; }
+  if (value === 'rest' || value === 'alt') { selectRestDay(value); return; }
   selectSession(parseInt(value));
 }
 
@@ -2142,7 +2149,7 @@ function getWeekCompletedSessions(refDate) {
     .filter(k => k.startsWith('workout-'))
     .forEach(k => {
       const d = getStorage(k);
-      if (!d || !d.date || d.rest) return;
+      if (!d || !d.date || d.rest || d.alt) return;
       const dt = new Date(d.date + 'T12:00:00');
       if (dt >= mon && dt <= sun) weekWorkouts.push(d);
     });
@@ -2165,7 +2172,7 @@ function renderSessionSelector() {
   const dayKey = getSelectedDayKey();
   const savedToday = getStorage('workout-' + dayKey);
   const isRestToday = savedToday && savedToday.rest;
-  const currentValue = selectedSession != null ? String(selectedSession) : (isRestToday ? 'rest' : '');
+  const currentValue = selectedSession != null ? String(selectedSession) : (isRestToday ? 'rest' : savedToday && savedToday.alt ? 'alt' : '');
 
   let html = `<select id="sessionSelect" class="session-select" onchange="onSessionSelectChange(this.value)">
     <option value="" ${currentValue === '' ? 'selected' : ''}>Selecciona qué toca hoy...</option>`;
@@ -2175,6 +2182,7 @@ function renderSessionSelector() {
     const star = session.bonus ? '★ ' : '';
     html += `<option value="${session.id}" ${currentValue === String(session.id) ? 'selected' : ''}>${star}${session.label} · ${via.subtitle}${session.bonus ? ' (bonus)' : ''}${isDone ? ' ✓' : ''}</option>`;
   });
+  html += `<option value="alt" ${currentValue === 'alt' ? 'selected' : ''}>🏃 Entreno alternativo</option>`;
   html += `<option value="rest" ${currentValue === 'rest' ? 'selected' : ''}>😌 Día de Descanso</option>`;
   html += `</select>`;
   document.getElementById('sessionSelector').innerHTML = html;
@@ -2187,8 +2195,8 @@ function renderExercises() {
   const savedWorkout = getStorage('workout-' + dayKey);
   const draft = getDraft(dayKey);
   if (savedWorkout && !selectedSession) {
-    selectedSession = savedWorkout.sessionId || (savedWorkout.rest ? 'rest' : null);
-    selectedVia = savedWorkout.rest ? 'rest' : savedWorkout.viaId;
+    selectedSession = savedWorkout.sessionId || (savedWorkout.rest ? 'rest' : savedWorkout.alt ? 'alt' : null);
+    selectedVia = savedWorkout.rest ? 'rest' : savedWorkout.alt ? 'alt' : savedWorkout.viaId;
     renderSessionSelector();
   } else if (draft && !selectedSession && PROGRAM.vias.some(v => v.id === draft.viaId)) {
     // Borrador sin guardar de este día (la app se cerró o no se pulsó Guardar): se recupera tal cual.
@@ -2200,6 +2208,19 @@ function renderExercises() {
 
   draftDirty = false;
   renderDraftNote();
+  if (selectedVia === 'alt') {
+    const saved = savedWorkout && savedWorkout.alt;
+    container.innerHTML = `<div class="empty-state">
+      <div class="icon">🏃</div>
+      <p>${saved ? 'Entreno alternativo guardado.' : 'Entreno alternativo: correr, pádel, nadar, una clase, una ruta…<br>Pulsa Guardar y descríbelo.'}</p>
+    </div>
+    ${saved && savedWorkout.note ? `<div class="exercise-card day-note-card rest-note"><div class="exercise-name">🏃 Lo que hiciste</div><div class="history-note" style="font-style:normal;color:var(--text)">${escapeHtml(savedWorkout.note)}</div>${ratingLine(savedWorkout)}</div>` : ''}`;
+    document.getElementById('saveBar').style.display = 'block';
+    const btn = document.getElementById('saveBtn');
+    if (btn) btn.textContent = saved ? 'Editar entreno alternativo' : 'Guardar entreno alternativo';
+    return;
+  }
+
   if (selectedVia === 'rest') {
     const alreadySavedRest = savedWorkout && savedWorkout.rest;
     container.innerHTML = `<div class="empty-state">
@@ -2509,13 +2530,44 @@ function toggleCardio(btn) {
 function renderDailyWeightBar() {
   const dk = workoutDateKey();
   const saved = getDailyWeight(dk);
-  return `<div class="daily-weight-bar">
-    <label>⚖️ Peso</label>
-    <input class="daily-weight-input" type="number" inputmode="decimal" step="0.1" placeholder="kg"
-      value="${saved || ''}" onchange="onDailyWeightChange(this.value)">
-    <span class="set-unit">kg</span>
-    <span class="daily-weight-saved" id="dwSaved">${saved ? '✓' : ''}</span>
+  const sleep = getSleep(dk);
+  return `<div class="daily-weight-bar daily-stats">
+    <div class="daily-stat">
+      <label for="dwInput">⚖️ Peso</label>
+      <input id="dwInput" class="daily-weight-input" type="number" inputmode="decimal" step="0.1" placeholder="kg"
+        value="${saved || ''}" onchange="onDailyWeightChange(this.value)">
+      <span class="set-unit">kg</span>
+      <span class="daily-weight-saved" id="dwSaved">${saved ? '✓' : ''}</span>
+    </div>
+    <div class="daily-stat" title="Horas que dormiste anoche">
+      <label for="slInput">😴 Sueño</label>
+      <input id="slInput" class="daily-weight-input" type="text" inputmode="decimal" placeholder="h"
+        value="${sleep ? formatSleep(sleep) : ''}" onchange="onSleepChange(this)">
+      <span class="set-unit">h</span>
+      <span class="daily-weight-saved" id="slSaved">${sleep ? '✓' : ''}</span>
+    </div>
   </div>`;
+}
+
+// SUEÑO: horas dormidas la noche anterior, en 'sleep-AAAA-MM-DD' (número, p. ej. 7.5).
+// Acepta "7,5", "7.5", "7:30" o "7h30".
+function getSleep(dateStr) { const v = getStorage('sleep-' + dateStr); return typeof v === 'number' && v > 0 ? v : null; }
+function parseSleep(txt) {
+  const t = String(txt || '').trim().toLowerCase().replace(',', '.');
+  if (!t) return 0;
+  const m = t.match(/^(\d{1,2})\s*(?:h|:)\s*(\d{1,2})?\s*(?:m|min)?$/);
+  const v = m ? +m[1] + (m[2] ? +m[2] / 60 : 0) : parseFloat(t);
+  return isFinite(v) && v > 0 && v <= 16 ? Math.round(v * 100) / 100 : NaN;
+}
+function formatSleep(v) { return (Math.round(v * 10) / 10).toLocaleString('es-ES'); }
+function onSleepChange(input) {
+  const v = parseSleep(input.value);
+  const ok = document.getElementById('slSaved');
+  if (Number.isNaN(v)) { showToast('Sueño: pon las horas, p. ej. 7,5 o 7:30'); if (ok) ok.textContent = ''; return; }
+  const key = 'sleep-' + workoutDateKey();
+  if (v > 0) setStorage(key, v); else removeStorage(key);
+  input.value = v > 0 ? formatSleep(v) : '';
+  if (ok) ok.textContent = v > 0 ? '✓' : '';
 }
 
 function onDailyWeightChange(val) {
@@ -2539,7 +2591,7 @@ function toggleSet(btn, restTime) {
 }
 
 function collectWorkoutData() {
-  if (!selectedVia || selectedVia === 'rest' || selectedVia <= 0) return null;
+  if (!selectedVia || selectedVia === 'rest' || selectedVia === 'alt' || selectedVia <= 0) return null;
   const via = PROGRAM.vias.find(v => v.id === selectedVia);
   if (!via) return null;
   // Las notas por ejercicio ya no se editan; al volver a guardar un día se conservan las que hubiera.
@@ -2681,23 +2733,28 @@ function setReviewRating(v) {
   renderReviewScale();
 }
 
+function sleepLine(date) {
+  const v = getSleep(date);
+  return v ? `<div class="history-rating">😴 Dormiste ${formatSleep(v)} h</div>` : '';
+}
 function ratingLine(data) {
   const r = RATINGS.find(x => x.v === data.rating);
   return r ? `<div class="history-rating">${r.emo} ${r.label} (${r.v}/5)</div>` : '';
 }
 
 function saveWorkout() {
-  if (selectedVia !== 'rest' && !collectWorkoutData()) return;
+  const rest = selectedVia === 'rest', alt = selectedVia === 'alt';
+  if (!rest && !alt && !collectWorkoutData()) return;
   const saved = getStorage('workout-' + getSelectedDayKey());
-  const sameKind = saved && (selectedVia === 'rest' ? saved.rest : saved.viaId === selectedVia);
+  const sameKind = saved && (rest ? saved.rest : alt ? saved.alt : saved.viaId === selectedVia);
   reviewRating = sameKind && Number.isInteger(saved.rating) ? saved.rating : null;
   const noteNow = readDayNote() || (sameKind && typeof saved.note === 'string' ? saved.note : '');
-  const rest = selectedVia === 'rest';
-  document.getElementById('reviewTitle').textContent = rest ? '¿Qué tal el día de descanso?' : '¿Cómo ha ido el entreno?';
+  document.getElementById('reviewTitle').textContent = rest ? '¿Qué tal el día de descanso?' : alt ? '¿Qué entreno has hecho?' : '¿Cómo ha ido el entreno?';
   document.getElementById('reviewText').placeholder = rest
     ? 'Qué has hecho hoy: caminar, estiramientos, deporte, cómo has descansado…'
+    : alt ? 'Qué has hecho, cuánto tiempo y qué tal: p. ej. «Pádel 1 h 30, intenso» o «Correr 5 km en 30 min»'
     : 'Sueño, energía, molestias, qué has hecho, cambios de máquina…';
-  document.getElementById('reviewSaveBtn').textContent = rest ? 'Guardar día de descanso' : 'Guardar entreno';
+  document.getElementById('reviewSaveBtn').textContent = rest ? 'Guardar día de descanso' : alt ? 'Guardar entreno alternativo' : 'Guardar entreno';
   document.getElementById('reviewText').value = noteNow;
   renderReviewScale();
   presentLayer(document.getElementById('reviewOverlay'));
@@ -2706,6 +2763,7 @@ function closeSaveReview() { dismissLayer(document.getElementById('reviewOverlay
 
 function confirmSaveReview() {
   const note = document.getElementById('reviewText').value.trim();
+  if (selectedVia === 'alt' && !note) { showToast('Describe el entreno que has hecho'); document.getElementById('reviewText').focus(); return; }
   const dayNote = document.getElementById('dayNote');
   if (dayNote) dayNote.value = note;
   closeSaveReview();
@@ -2720,12 +2778,13 @@ function applyReview(data, review) {
 }
 
 function commitWorkout(review) {
-  if (selectedVia === 'rest') {
+  if (selectedVia === 'rest' || selectedVia === 'alt') {
     const dayKey = getSelectedDayKey();
-    const restData = applyReview({ date: dayKey, rest: true, sessionId: 'rest' }, review);
+    const alt = selectedVia === 'alt';
+    const restData = applyReview(alt ? { date: dayKey, alt: true, sessionId: 'alt' } : { date: dayKey, rest: true, sessionId: 'rest' }, review);
     setStorage('workout-' + dayKey, restData);
     removeDraft(dayKey);
-    showToast('Día de descanso guardado');
+    showToast(alt ? 'Entreno alternativo guardado' : 'Día de descanso guardado');
     renderLogReminder();
     renderSessionSelector();
     renderWeekOverview();
@@ -2979,7 +3038,7 @@ function ensurePhaseConfig() {
 function semaforoStore() {
   const out = {};
   Object.keys(localStorage).forEach(k => {
-    if (k.startsWith('weight-') || k.startsWith('medidas-') || k.startsWith('workout-') || k === 'exercise-custom') out[k] = getStorage(k);
+    if (k.startsWith('weight-') || k.startsWith('medidas-') || k.startsWith('workout-') || k.startsWith('sleep-') || k === 'exercise-custom') out[k] = getStorage(k);
   });
   return out;
 }
@@ -3451,7 +3510,7 @@ function buildAnalysisView() {
     .map(([k, l]) => `<button class="rm-calc-tab ${analysisRange === k ? 'active' : ''}" onclick="setAnalysisRange('${k}')">${l}</button>`).join('');
   const s = res.resumen;
   let html = `<div class="rm-calc-tabs ana-range">${tabs}</div>
-    <div class="viz-note">${escapeHtml(def.label)} · ${res.sesiones} sesiones · ${res.descansos} descansos. La tendencia de cada ejercicio es su 1RM estimado (Epley, mejor serie de cada sesión).</div>
+    <div class="viz-note">${escapeHtml(def.label)} · ${res.sesiones} sesiones · ${res.alternativos ? res.alternativos + (res.alternativos === 1 ? ' alternativo · ' : ' alternativos · ') : ''}${res.descansos} descansos${res.sueno ? ` · sueño medio ${String(res.sueno.media).replace('.', ',')} h` : ''}. La tendencia de cada ejercicio es su 1RM estimado (Epley, mejor serie de cada sesión).</div>
     <div class="metrics-row">
       <div class="metric-card"><div class="metric-value" style="color:var(--accent)">${s.suben}</div><div class="metric-label">Suben</div></div>
       <div class="metric-card"><div class="metric-value" style="color:var(--text2)">${s.mantienen}</div><div class="metric-label">Se mantienen</div></div>
@@ -3615,10 +3674,11 @@ function buildHistoryEntries() {
     entries.forEach(entry => {
       const d = new Date(entry.date + 'T12:00:00');
       const data = entry.data;
-      if (data.rest) {
+      if (data.rest || data.alt) {
         html += `<div class="history-entry" data-type="workout">
           <div class="history-date">${formatDate(d)}</div>
-          <div class="history-via">😌 Día de descanso</div>
+          <div class="history-via">${data.alt ? '🏃 Entreno alternativo' : '😌 Día de descanso'}</div>
+          ${sleepLine(data.date)}
           ${ratingLine(data)}
           ${data.note ? `<div class="history-note">📝 ${escapeHtml(data.note)}</div>` : ''}
         </div>`;
@@ -3632,6 +3692,7 @@ function buildHistoryEntries() {
         <div class="history-date">${formatDate(d)}</div>
         <div class="history-via">&#9947; ${data.viaName} ${completedSets === totalSets ? '<span class="workout-done-badge">Completo</span>' : ''}${data.cardio ? ' <span class="workout-done-badge">Cardio ✓</span>' : ''}</div>
         <div class="history-summary">${completedSets}/${totalSets} series · ${Math.round(totalVolume)} kg vol. total</div>
+        ${sleepLine(data.date)}
         ${ratingLine(data)}
         ${data.note ? `<div class="history-note">📝 ${escapeHtml(data.note)}</div>` : ''}
         <div class="history-detail">`;
@@ -3835,7 +3896,7 @@ switchTab('workout');
 function isBackupKey(key) {
   if (key === 'exercise-migration-backup') return false; // copia interna previa a la migración
   if (key === SemaforoLib.PHASE_KEY) return true;         // configuración de la fase (se importa y se copia)
-  return ['workout-', 'diet-', 'medidas-', 'cardio-', 'weight-', 'exercise-'].some(p => key.startsWith(p));
+  return ['workout-', 'diet-', 'medidas-', 'cardio-', 'weight-', 'sleep-', 'exercise-'].some(p => key.startsWith(p));
 }
 
 function exportData() {

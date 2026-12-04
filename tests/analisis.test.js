@@ -86,3 +86,17 @@ test('el texto para la IA pide 3-5 puntos para principiante, no un repaso ejerci
   assert.match(prompt, /NO repases ejercicio por ejercicio/);
   assert.match(prompt, /Máximo 160 palabras/);
 });
+
+test('entreno alternativo y sueño: se cuentan y llegan al texto para la IA', () => {
+  const s = store([['2026-11-28', [ex('contractora', [[40, 10]])]]]);
+  s['workout-2026-11-29'] = { date: '2026-11-29', alt: true, sessionId: 'alt', note: 'Pádel 1 h 30', rating: 4 };
+  s['sleep-2026-11-28'] = 6.5; s['sleep-2026-11-29'] = 7.5; s['sleep-2026-10-01'] = 9; // fuera de rango
+  const r = A.analyze(s, { desde: '2026-11-27' });
+  assert.equal(r.sesiones, 1); assert.equal(r.alternativos, 1); assert.equal(r.descansos, 0);
+  assert.deepEqual(r.notasDia.map(n => [n.sesion, n.nota]), [['Entreno alternativo', 'Pádel 1 h 30']]);
+  assert.deepEqual([r.sueno.noches, r.sueno.media, r.sueno.menos7], [2, 7, 1]);
+  const prompt = A.buildPrompt(r, {});
+  assert.match(prompt, /1 entrenos alternativos/);
+  assert.match(prompt, /Sueño: media 7 h en 2 noches/);
+  assert.equal(A.analyze({}).sueno, null);
+});

@@ -55,7 +55,7 @@
     const weights = weightEntries(store);
     const byId = new Map();
     const notasDia = [];
-    let sesiones = 0, descansos = 0;
+    let sesiones = 0, descansos = 0, alternativos = 0;
 
     Object.keys(store).filter(k => k.startsWith('workout-')).sort().forEach(k => {
       const d = store[k];
@@ -63,8 +63,9 @@
       const date = isDate(d.date) ? d.date : k.slice(8);
       if (date < desde || date > hasta) return;
       const valoracion = Number.isInteger(d.rating) && d.rating >= 1 && d.rating <= 5 ? d.rating : null;
-      if (text(d.note) || valoracion) notasDia.push({ date, sesion: d.rest ? 'Descanso' : (d.viaName || ''), nota: text(d.note), valoracion });
+      if (text(d.note) || valoracion) notasDia.push({ date, sesion: d.rest ? 'Descanso' : d.alt ? 'Entreno alternativo' : (d.viaName || ''), nota: text(d.note), valoracion });
       if (d.rest) { descansos++; return; }
+      if (d.alt) { alternativos++; return; }
       if (!Array.isArray(d.exercises)) return;
       sesiones++;
       d.exercises.forEach(ex => {
@@ -131,7 +132,7 @@
     const evaluados = ejercicios.filter(e => e.sesiones.length >= 2);
     return {
       desde: desde === '0000-00-00' ? null : desde, hasta: hasta === '9999-12-31' ? null : hasta,
-      sesiones, descansos, notasDia, ejercicios,
+      sesiones, descansos, alternativos, notasDia, ejercicios, sueno: sleepSummary(store, desde, hasta),
       // Notas del día que hablan de molestias: un único aviso para todo el período.
       molestiasDia: notasDia.filter(n => CONFIG.alertaNota.test(n.nota)).map(n => ({ date: n.date, fecha: fechaCorta(n.date), nota: n.nota })),
       resumen: {
@@ -145,6 +146,16 @@
   }
 
   // Texto para la IA (Gemini en la app, o para pegar a Claude). ctx: { fase, ronda, rango, peso }
+  // Horas de sueño ('sleep-AAAA-MM-DD') dentro del período: media, noches y las últimas 7.
+  function sleepSummary(store, desde, hasta) {
+    const rows = Object.keys(store).filter(k => k.startsWith('sleep-')).map(k => ({ date: k.slice(6), h: Number(store[k]) }))
+      .filter(x => isDate(x.date) && x.h > 0 && x.date >= desde && x.date <= hasta).sort((a, b) => a.date.localeCompare(b.date));
+    if (!rows.length) return null;
+    const avg = v => round(v.reduce((a, x) => a + x.h, 0) / v.length, 1);
+    const ult = rows.slice(-7);
+    return { noches: rows.length, media: avg(rows), media7: avg(ult), menos7: rows.filter(x => x.h < 7).length, ultimas: ult };
+  }
+
   function buildPrompt(res, ctx) {
     const c = ctx || {};
     const L = [];
@@ -156,14 +167,16 @@
     L.push('Reglas:');
     L.push('- NO repases ejercicio por ejercicio ni músculo por músculo. Nombra un ejercicio solo si hay algo que destaque de verdad (lleva varias sesiones estancado o bajando, molestias, va al fallo, o le sobra margen claro) y di qué hacer (p. ej. «en remo bajo, sube a 45 kg»).');
     L.push('- Si todo va bien en algo, no lo comentes por separado: cabe en la frase de resumen.');
-    L.push('- Ten en cuenta mis notas y valoraciones del día (sueño, energía, molestias) y la fase (dieta y objetivo).');
+    L.push('- Ten en cuenta mis notas y valoraciones del día (energía, molestias), las horas de sueño, los entrenos alternativos y la fase (dieta y objetivo). Si duermo poco, dilo como posible causa.');
     L.push('- Nada de introducciones, despedidas ni tablas. Máximo 160 palabras en total.');
     L.push('- No inventes datos que no estén aquí. Si falta algo importante, dilo en un punto.');
     L.push('');
     L.push('## Contexto');
     if (c.fase) L.push(`- Fase: ${c.fase.tipo} desde ${c.fase.inicio} hasta ${c.fase.objetivo} · ${c.fase.kcal} kcal · P ${c.fase.prot} g / C ${c.fase.carb} g / G ${c.fase.fat} g`);
     if (c.ronda) L.push(`- Ronda: ${c.ronda}`);
-    L.push(`- Período analizado: ${c.rango || `${res.desde || 'inicio'} → ${res.hasta || 'hoy'}`} · ${res.sesiones} sesiones · ${res.descansos} descansos`);
+    L.push(`- Período analizado: ${c.rango || `${res.desde || 'inicio'} → ${res.hasta || 'hoy'}`} · ${res.sesiones} sesiones de pesas · ${res.alternativos || 0} entrenos alternativos (descritos en las notas) · ${res.descansos} descansos`);
+    if (res.sueno) L.push(`- Sueño: media ${res.sueno.media} h en ${res.sueno.noches} noches registradas (${res.sueno.menos7} por debajo de 7 h) · últimas: ${res.sueno.ultimas.map(x => `${x.date.slice(5)} ${x.h} h`).join(', ')}`);
+    else L.push('- Sueño: sin registrar.');
     if (c.peso) L.push(`- Peso corporal: ${c.peso}`);
     if (c.semaforo) L.push(`- Semáforo de la fase: ${c.semaforo}`); // una línea por luz, con color, objetivo y causa probable
     L.push('- e1RM = Epley con la carga total (en press en barra guiada se suman 15 kg de barra; en ejercicios de peso corporal se suma mi peso). "carga" es la serie más pesada.');
