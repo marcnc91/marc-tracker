@@ -1586,7 +1586,7 @@ function renderWeekOverview() {
   const done = getWeekCompletedSessions();
   const mainSessions = PROGRAM.sessions.filter(s => !s.bonus);
   const doneMain = mainSessions.filter(s => done.has(s.id)).length;
-  const bonusDone = PROGRAM.sessions.some(s => s.bonus && done.has(s.id));
+  const extras = getWeekExtras();
   const complete = doneMain >= mainSessions.length;
   const pips = mainSessions.map(s => {
     const isDone = done.has(s.id);
@@ -1594,7 +1594,7 @@ function renderWeekOverview() {
   }).join('');
   el.innerHTML = `<div class="week-overview-bar ${complete ? 'complete' : ''}">
     <span class="week-overview-label">${complete ? '✓' : '📅'} Semana${weekNum ? ' ' + weekNum : ''}</span>
-    <span class="week-pips">${pips}${bonusDone ? '<span class="week-pip bonus" title="Brazos">★</span>' : ''}</span>
+    <span class="week-pips">${pips}${extras.map(t => `<span class="week-pip bonus" title="${escapeHtml(t)}">★</span>`).join('')}</span>
   </div>`;
 }
 
@@ -2165,6 +2165,32 @@ function getWeekCompletedSessions(refDate) {
     }
   });
   return done;
+}
+
+// Entrenos de más en la semana (bonus Brazos, entreno alternativo o una sesión repetida):
+// no suman al contador de 4, se muestran como estrellitas. Devuelve un título por estrella.
+function getWeekExtras(refDate) {
+  const { mon, sun } = getWeekRange(refDate || workoutDate);
+  const week = Object.keys(localStorage)
+    .filter(k => k.startsWith('workout-'))
+    .map(k => getStorage(k))
+    .filter(d => d && d.date && !d.rest && new Date(d.date + 'T12:00:00') >= mon && new Date(d.date + 'T12:00:00') <= sun)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const seen = new Set();
+  const extras = [];
+  week.forEach(w => {
+    if (w.alt) { extras.push('Entreno alternativo' + (w.note ? ': ' + String(w.note).slice(0, 60) : '')); return; }
+    let session = w.sessionId ? PROGRAM.sessions.find(s => s.id === w.sessionId) : null;
+    if (!session && w.viaId) {
+      const matching = PROGRAM.sessions.filter(s => s.viaId === w.viaId);
+      session = matching.find(s => !seen.has(s.id)) || matching[0] || null;
+    }
+    if (!session) return;
+    if (session.bonus) extras.push(session.label + ' (bonus)');
+    else if (seen.has(session.id)) extras.push(session.label + ' (extra)');
+    seen.add(session.id);
+  });
+  return extras;
 }
 
 function renderSessionSelector() {
