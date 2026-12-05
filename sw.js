@@ -1,4 +1,4 @@
-const CACHE_NAME = 'marc-tracker-v30';
+const CACHE_NAME = 'marc-tracker-v31';
 const URLS_TO_CACHE = ['./tracker.html', './index.html', './exercises.js', './backup.js', './semaforo.js', './analisis.js', './sw.js'];
 
 self.addEventListener('install', e => {
