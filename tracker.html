@@ -1028,6 +1028,32 @@ input.file-input-hidden { display: none; }
 .sem-medidas-btn:active { transform: scale(0.98); opacity: 0.85; }
 .sem-medidas-btn .sub { font-size: 12px; font-weight: 500; color: var(--text2); }
 .sem-actions { display: flex; gap: 8px; margin-top: 10px; }
+.resumen-btn { width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: none; border-radius: 14px; background: linear-gradient(135deg, #1c2a44, #2b3f66); color: #fff; font: inherit; font-weight: 700; font-size: 15px; text-align: left; cursor: pointer; }
+.resumen-btn .sub { display: block; font-size: 12px; font-weight: 500; opacity: 0.75; margin-top: 2px; }
+.resumen-btn .arrow { opacity: 0.6; font-size: 18px; }
+.resumen-btn:active { transform: scale(0.98); opacity: 0.9; }
+.resumen-periodos { display: flex; gap: 6px; margin-bottom: 12px; }
+.resumen-periodos button { flex: 1; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--border, rgba(127,127,127,0.25)); background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.resumen-periodos button.on { background: var(--text); color: var(--bg, #fff); border-color: var(--text); }
+.resumen-card { border-radius: 20px; padding: 18px 16px 16px; background: radial-gradient(120% 90% at 0% 0%, #34507f 0%, #1a2740 55%, #111a2c 100%); color: #fff; box-shadow: 0 10px 30px rgba(17,26,44,0.25); }
+.resumen-card h4 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.resumen-card .rango { font-size: 12px; opacity: 0.7; margin: 2px 0 14px; }
+.resumen-hero { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.08); margin-bottom: 8px; }
+.resumen-hero .n { font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.resumen-hero .l { font-size: 14px; font-weight: 600; opacity: 0.85; }
+.resumen-hero .l small { display: block; font-weight: 500; opacity: 0.75; font-size: 12px; }
+.resumen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.resumen-tile { padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.06); min-width: 0; }
+.resumen-tile .l { font-size: 12px; font-weight: 600; opacity: 0.75; }
+.resumen-tile .n { font-size: 26px; font-weight: 800; margin-top: 4px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resumen-tile .n small { font-size: 13px; font-weight: 600; opacity: 0.75; margin-left: 2px; }
+.resumen-tile .s { font-size: 11px; opacity: 0.65; margin-top: 2px; }
+.resumen-records { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 13px; }
+.resumen-records .t { font-size: 12px; font-weight: 700; opacity: 0.75; margin-bottom: 6px; }
+.resumen-records div.r { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.resumen-records div.r span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resumen-records div.r span:last-child { font-weight: 700; white-space: nowrap; }
+.resumen-nota { font-size: 12px; color: var(--text2); margin-top: 10px; line-height: 1.4; }
 .sem-actions .sem-medidas-btn { margin-top: 0; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
 .fotos-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
 .foto-slot { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; background: var(--fill); overflow: hidden;
@@ -1320,6 +1346,20 @@ input.file-input-hidden { display: none; }
   </div>
 </div>
 
+<div class="rm-calc-overlay" id="resumenOverlay" onclick="if(event.target===this) closeResumen()">
+  <div class="rm-calc-modal">
+    <div class="rm-calc-drag" data-sheet-handle>
+      <div class="sheet-grabber"></div>
+      <div class="rm-calc-header">
+        <h3>Tu resumen</h3>
+        <button class="rm-calc-close" onclick="closeResumen()" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+    <div class="resumen-periodos" id="resumenPeriodos"></div>
+    <div id="resumenBody"></div>
+  </div>
+</div>
+
 <div class="rm-calc-overlay" id="medidasOverlay" onclick="if(event.target===this) closeMedidas()">
   <div class="rm-calc-modal">
     <div class="rm-calc-drag" data-sheet-handle>
@@ -1367,6 +1407,7 @@ input.file-input-hidden { display: none; }
 <script src="backup.js"></script>
 <script src="semaforo.js"></script>
 <script src="analisis.js"></script>
+<script src="resumen.js"></script>
 <script>
 
 const MACROS = { prot: 160, carb: 330, fat: 75 };
@@ -3113,6 +3154,7 @@ function renderSemaforo() {
     ${missing}
     ${semaforoChartSvg(res)}
     <div class="sem-actions">${medidasButton()}${fotosButton()}</div>
+    ${resumenButton()}
   </div>`;
   refreshFotosButton();
 }
@@ -3127,6 +3169,65 @@ const MEDIDAS_FIELDS = [
 function medidasDates() {
   return Object.keys(localStorage).filter(k => /^medidas-\d{4}-\d{2}-\d{2}$/.test(k)).map(k => k.slice(8)).sort();
 }
+// ---- Resumen tipo "tu año en cifras" ----
+let resumenPeriodo = 'anio';
+function resumenStore() {
+  const o = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (/^(workout|weight|sleep)-\d{4}-\d{2}-\d{2}$/.test(k)) o[k] = localStorage.getItem(k);
+  }
+  return o;
+}
+function resumenRango(p) {
+  const hoy = toLocalDateStr(new Date());
+  if (p === 'ronda') { const ph = getPhaseConfig(); return { desde: ph.inicio, hasta: hoy < ph.objetivo ? hoy : ph.objetivo, titulo: roundLabel(), hoy }; }
+  if (p === 'todo') return { desde: null, hasta: hoy, titulo: 'Desde el principio', hoy };
+  const y = hoy.slice(0, 4);
+  return { desde: y + '-01-01', hasta: hoy, titulo: 'Tu ' + y, hoy };
+}
+function resumenButton() {
+  const y = toLocalDateStr(new Date()).slice(0, 4);
+  let sub = '';
+  try { const r = ResumenLib.compute(resumenStore(), resumenRango('anio')); sub = `${r.entrenos} ${r.entrenos === 1 ? 'entreno' : 'entrenos'} · ${r.records} ${r.records === 1 ? 'récord' : 'récords'}`; } catch (e) { sub = ''; }
+  return `<button class="resumen-btn" onclick="openResumen()"><span>🏆 Tu resumen de ${y}<span class="sub">${sub || 'Tus cifras del año'}</span></span><span class="arrow">›</span></button>`;
+}
+function fmtCompact(n) {
+  if (n >= 1e6) return (Math.round(n / 1e5) / 10).toLocaleString('es-ES') + '<small>M</small>';
+  if (n >= 1e4) return String(Math.round(n / 1e3)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '<small>mil</small>';
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function openResumen() { renderResumen(); presentLayer(document.getElementById('resumenOverlay')); }
+function closeResumen() { dismissLayer(document.getElementById('resumenOverlay')); }
+function setResumenPeriodo(p) { resumenPeriodo = p; renderResumen(); }
+function renderResumen() {
+  const per = [['ronda', roundLabel()], ['anio', toLocalDateStr(new Date()).slice(0, 4)], ['todo', 'Todo']];
+  document.getElementById('resumenPeriodos').innerHTML = per.map(([id, l]) => `<button class="${resumenPeriodo === id ? 'on' : ''}" onclick="setResumenPeriodo('${id}')">${escapeHtml(l)}</button>`).join('');
+  const rg = resumenRango(resumenPeriodo);
+  const r = ResumenLib.compute(resumenStore(), rg);
+  const rangoTxt = rg.desde ? `${formatSessionDate(rg.desde)} – ${formatSessionDate(rg.hasta)}` : `Hasta ${formatSessionDate(rg.hasta)}`;
+  const tile = (l, n, s) => `<div class="resumen-tile"><div class="l">${l}</div><div class="n">${n}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+  const pesoN = r.peso && r.peso.registros > 1 ? `${r.peso.cambio > 0 ? '+' : ''}${String(r.peso.cambio).replace('.', ',')}<small>kg</small>` : '—';
+  const pesoS = r.peso ? `${String(r.peso.inicio).replace('.', ',')} → ${String(r.peso.fin).replace('.', ',')} kg` : 'Sin registros';
+  const recs = r.recordsLista.slice(-3).reverse();
+  document.getElementById('resumenBody').innerHTML = `<div class="resumen-card">
+    <h4>${escapeHtml(rg.titulo)}</h4><div class="rango">${rangoTxt}</div>
+    <div class="resumen-hero"><span class="n">${r.entrenos}</span><span class="l">${r.entrenos === 1 ? 'entreno' : 'entrenos'}<small>${r.gimnasio} de gimnasio${r.alternativos ? ` · ${r.alternativos} alternativo${r.alternativos === 1 ? '' : 's'}` : ''}</small></span></div>
+    <div class="resumen-grid">
+      ${tile('🔥 Racha semanal', `${r.rachaActual}<small>sem</small>`, `Mejor: ${r.rachaMejor} ${r.rachaMejor === 1 ? 'semana' : 'semanas'}`)}
+      ${tile('⭐ Récords', r.records, 'Veces que subiste tu mejor peso')}
+      ${tile('📦 Series', fmtCompact(r.series))}
+      ${tile('🔁 Repeticiones', fmtCompact(r.reps))}
+      ${tile('🏋️ Volumen', `${fmtCompact(r.volumen)}<small>kg</small>`, 'Peso × reps de todas las series')}
+      ${tile('😌 Descansos', r.descansos)}
+      ${tile('⚖️ Peso', pesoN, pesoS)}
+      ${tile('😴 Sueño medio', r.sueno ? `${String(r.sueno.media).replace('.', ',')}<small>h</small>` : '—', r.sueno ? `${r.sueno.noches} ${r.sueno.noches === 1 ? 'noche' : 'noches'} apuntadas` : 'Apúntalo junto al peso')}
+    </div>
+    ${recs.length ? `<div class="resumen-records"><div class="t">Últimos récords</div>${recs.map(x => `<div class="r"><span>${escapeHtml(x.ejercicio)}</span><span>${String(x.peso).replace('.', ',')} kg · ${formatSessionDate(x.date)}</span></div>`).join('')}</div>` : ''}
+  </div>
+  <div class="resumen-nota">Solo cuenta lo que has apuntado en la app. Las horas no salen porque la app no mide cuánto dura cada entreno.</div>`;
+}
+
 function medidasButton() {
   const last = medidasDates().filter(d => { const m = getStorage('medidas-' + d); return m && MEDIDAS_FIELDS.some(f => parseFloat(m[f.id]) > 0); }).pop();
   return `<button class="sem-medidas-btn" onclick="openMedidas()">📏 Medidas<span class="sub">${last ? 'Última: ' + formatSessionDate(last) : 'Aún no hay ninguna'}</span></button>`;

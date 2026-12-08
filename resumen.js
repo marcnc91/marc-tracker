@@ -1,0 +1,88 @@
+/* Resumen de entrenos (tipo "tu año en cifras") para un periodo.
+   Lógica pura (sin DOM). Navegador: window.ResumenLib · Node: require('./resumen.js').
+   Lee workout-*, weight-* y sleep-*. No escribe nada. */
+(function (root, factory) {
+  const lib = factory();
+  if (typeof module === 'object' && module.exports) module.exports = lib;
+  else root.ResumenLib = lib;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
+  const inRange = (d, desde, hasta) => (!desde || d >= desde) && (!hasta || d <= hasta);
+
+  // Lunes (YYYY-MM-DD) de la semana de una fecha YYYY-MM-DD.
+  function mondayOf(date) {
+    const d = new Date(date + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  }
+  function addDays(date, n) {
+    const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  const exKey = ex => ex.exerciseId || ex.trackId || ex.name || '';
+
+  function entries(store, prefix) {
+    return Object.keys(store).filter(k => k.startsWith(prefix)).map(k => {
+      let v = store[k];
+      if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { /* número suelto */ } }
+      return { date: k.slice(prefix.length), v };
+    }).filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e.date)).sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  // store: objeto clave → valor (localStorage o export). opts: { desde, hasta, hoy }
+  function compute(store, opts) {
+    opts = opts || {};
+    const { desde, hasta } = opts;
+    const hoy = opts.hoy || hasta;
+    const workouts = entries(store, 'workout-').filter(e => e.v && typeof e.v === 'object');
+
+    const best = {};            // mejor peso por ejercicio, con TODO el historial anterior
+    const r = { entrenos: 0, gimnasio: 0, alternativos: 0, descansos: 0, series: 0, reps: 0, volumen: 0, records: 0, recordsLista: [], rachaActual: 0, rachaMejor: 0, semanasActivas: 0 };
+    const semanas = new Set();
+
+    workouts.forEach(({ date, v }) => {
+      const dentro = inRange(date, desde, hasta);
+      if (v.rest) { if (dentro) r.descansos++; return; }
+      if (dentro) { r.entrenos++; semanas.add(mondayOf(date)); }
+      if (v.alt) { if (dentro) r.alternativos++; return; }
+      if (dentro) r.gimnasio++;
+      (Array.isArray(v.exercises) ? v.exercises : []).forEach(ex => {
+        const key = exKey(ex);
+        let top = 0;
+        (ex.sets || []).forEach(s => {
+          const w = num(s.weight), reps = Math.round(num(s.reps));
+          if (!(w > 0 || reps > 0 || s.done === true)) return;
+          if (w > top) top = w;
+          if (!dentro) return;
+          r.series++; r.reps += reps; r.volumen += w * reps;
+        });
+        if (!key || top <= 0) return;
+        if (dentro && best[key] > 0 && top > best[key]) { r.records++; r.recordsLista.push({ date, ejercicio: ex.name || key, peso: top }); }
+        if (!(best[key] >= top)) best[key] = top;
+      });
+    });
+    r.volumen = Math.round(r.volumen);
+    r.semanasActivas = semanas.size;
+
+    // Rachas de semanas seguidas con al menos un entreno.
+    const lista = [...semanas].sort();
+    let run = 0, prev = null;
+    lista.forEach(w => { run = prev && addDays(prev, 7) === w ? run + 1 : 1; r.rachaMejor = Math.max(r.rachaMejor, run); prev = w; });
+    if (prev && hoy) {
+      const esta = mondayOf(hoy);
+      // La racha sigue viva si se entrenó esta semana o la anterior (esta aún no ha acabado).
+      if (prev === esta || addDays(prev, 7) === esta) r.rachaActual = run;
+    }
+
+    const pesos = entries(store, 'weight-').map(e => ({ date: e.date, kg: num(e.v) })).filter(e => e.kg > 0 && inRange(e.date, desde, hasta));
+    r.peso = pesos.length ? { inicio: pesos[0].kg, fin: pesos[pesos.length - 1].kg, cambio: Math.round((pesos[pesos.length - 1].kg - pesos[0].kg) * 10) / 10, registros: pesos.length } : null;
+
+    const suenoRango = entries(store, 'sleep-').filter(e => inRange(e.date, desde, hasta)).map(e => num(e.v)).filter(h => h > 0);
+    r.sueno = suenoRango.length ? { media: Math.round(suenoRango.reduce((a, b) => a + b, 0) / suenoRango.length * 10) / 10, noches: suenoRango.length } : null;
+    return r;
+  }
+
+  return { compute, mondayOf };
+});
