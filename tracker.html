@@ -259,6 +259,14 @@ input, textarea, select { font-size: 16px; font-family: inherit; }
   background: var(--bg2); border-radius: var(--radius); padding: 16px;
   margin-bottom: 14px;
 }
+.goal-card { background: var(--bg2); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+.goal-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.goal-label { font-size: 13px; font-weight: 600; color: var(--tint); }
+.goal-change { border: none; background: var(--fill); color: var(--tint); font-size: 13px; font-weight: 600; padding: 0 12px; min-height: 32px; border-radius: 16px; cursor: pointer; }
+.goal-name { font-size: 20px; font-weight: 700; line-height: 1.25; margin-top: 4px; }
+.goal-text { font-size: 17px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.goal-why { font-size: 13px; color: var(--text2); margin-top: 6px; }
+.goal-why.good { color: var(--accent); } .goal-why.warn { color: var(--orange); }
 .session-summary-verdict { font-size: 15px; margin: 8px 0; line-height: 1.45; }
 .session-summary-recs { margin-top: 8px; }
 .rec-line { font-size: 13px; padding: 4px 0; }
@@ -1409,6 +1417,7 @@ input.file-input-hidden { display: none; }
 <script src="semaforo.js"></script>
 <script src="analisis.js"></script>
 <script src="resumen.js"></script>
+<script src="objetivo.js"></script>
 <script>
 
 const MACROS = { prot: 160, carb: 330, fat: 75 };
@@ -2256,6 +2265,55 @@ function renderSessionSelector() {
   document.getElementById('sessionSelector').innerHTML = html;
 }
 
+// ─── Objetivo del entreno ───
+// Se calcula con lo entrenado ANTES de ese día. Al guardar queda fijado en workout-<fecha>.goal.
+// La elección con «Cambiar» se recuerda aparte ('goal-choice', solo la última) hasta que se guarda.
+const GOAL_CHOICE_KEY = 'goal-choice';
+
+function goalOptions(via, dayKey) {
+  const store = {};
+  Object.keys(localStorage).filter(k => k.startsWith('workout-')).forEach(k => { store[k] = getStorage(k); });
+  const exercises = via.exercises.map((ex, ei) => Object.assign({}, ex, { exerciseId: resolveSlotExerciseId(via.id, ei) }));
+  return ObjetivoLib.opciones(store, { id: via.id, exercises }, { hoy: dayKey, desde: roundStart() });
+}
+
+function getSessionGoal(via, dayKey) {
+  const saved = getStorage('workout-' + dayKey);
+  if (saved && saved.viaId === via.id) return saved.goal || null; // entrenos antiguos: sin objetivo
+  try {
+    const opts = goalOptions(via, dayKey);
+    const draft = getDraft(dayKey);
+    const pick = getStorage(GOAL_CHOICE_KEY);
+    const chosen = (pick && pick.dia === dayKey && pick.viaId === via.id && pick.exerciseId) || (draft && draft.viaId === via.id && draft.goal && draft.goal.exerciseId);
+    return ObjetivoLib.paraGuardar(opts.find(o => o.exerciseId === chosen) || opts[0]);
+  } catch (e) { console.warn('Objetivo', e); return null; }
+}
+
+function changeGoal() {
+  const via = PROGRAM.vias.find(v => v.id === selectedVia);
+  if (!via) return;
+  const dayKey = getSelectedDayKey();
+  const opts = goalOptions(via, dayKey);
+  const cur = getSessionGoal(via, dayKey);
+  const i = opts.findIndex(o => cur && o.exerciseId === cur.exerciseId);
+  setStorage(GOAL_CHOICE_KEY, { dia: dayKey, viaId: via.id, exerciseId: opts[(i + 1) % opts.length].exerciseId });
+  saveDraft(); // lo que ya estuviera apuntado no se pierde al redibujar
+  renderExercises();
+}
+
+function goalCard(goal, savedWorkout) {
+  if (!goal) return '';
+  const res = savedWorkout ? ObjetivoLib.evaluar(goal, savedWorkout) : null;
+  const label = !res ? (goal.record ? 'Objetivo de hoy · récord' : 'Objetivo de hoy')
+    : res.cumplido ? '✓ Objetivo cumplido' : res.cumplido === false ? 'Objetivo no cumplido' : 'Objetivo sin registrar';
+  return `<div class="goal-card">
+    <div class="goal-top"><span class="goal-label">${label}</span>${!res && goal.exerciseId ? '<button type="button" class="goal-change" onclick="changeGoal()">Cambiar</button>' : ''}</div>
+    <div class="goal-name">${escapeHtml(goal.ejercicio)}</div>
+    <div class="goal-text">${escapeHtml(goal.texto)}</div>
+    <div class="goal-why ${res ? (res.cumplido ? 'good' : 'warn') : ''}">${escapeHtml(res ? res.texto : goal.motivo)}</div>
+  </div>`;
+}
+
 function renderExercises() {
   const container = document.getElementById('exerciseList');
 
@@ -2320,10 +2378,12 @@ function renderExercises() {
   if (useDraft) {
     html += `<div class="draft-banner">📝 Recuperado lo que llevabas apuntado (${formatDraftTime(draft.updatedAt)}). ${isSavedThisVia ? 'Tiene cambios respecto a lo guardado: ' : 'Aún no está guardado: '}pulsa <b>Guardar Entreno</b> al acabar. Si se te olvida, se guarda solo al abrir la app otro día.</div>`;
   }
+  const goal = getSessionGoal(via, dayKey);
+  html += goalCard(goal, isSavedThisVia ? savedWorkout : null);
   if (isSavedThisVia) {
     html += buildSessionSummaryCard(via, savedWorkout);
   } else {
-    html += `<div class="rir-hint">🎯 Objetivo: acaba cada ejercicio con RIR 1-2 (1-2 reps en reserva), no al fallo. Marca el RIR real de cada ejercicio para recibir mejores sugerencias de peso.</div>`;
+    html += `<div class="rir-hint">💡 Acaba cada ejercicio con RIR 1-2 (1-2 reps en reserva), no al fallo. Marca el RIR real de cada ejercicio para recibir mejores sugerencias de peso.</div>`;
   }
 
   via.exercises.forEach((ex, ei) => {
@@ -2350,12 +2410,13 @@ function renderExercises() {
     }
     const variantLine = swapped && def ? `<div class="exercise-variant">⇄ ${escapeHtml(def.name)}${def.since ? ` · desde ${formatSessionDate(def.since)}` : ''}</div>` : '';
     const exImage = XL.imageFor(slotId, getCustomExercises());
+    const isGoal = goal && goal.exerciseId === slotId;
     const loadNote = def && def.extraLoadKg ? ` · +${def.extraLoadKg} kg barra en el 1RM` : '';
 
     html += `<div class="exercise-card" id="ex-${ei}">
       <div class="exercise-header">
         <div>
-          <div class="exercise-name">${ex.name}${prevWeight ? `<span class="previous-weight">prev: ${prevWeight}kg</span>` : ''}${e1rm}${suggBadge}</div>
+          <div class="exercise-name">${isGoal ? '<span role="img" aria-label="Objetivo de hoy">🎯</span> ' : ''}${ex.name}${prevWeight ? `<span class="previous-weight">prev: ${prevWeight}kg</span>` : ''}${e1rm}${suggBadge}</div>
           <div class="exercise-target">${ex.sets}×${ex.reps}${ex.note ? ' · ' + ex.note : ''}${loadNote}</div>
           ${variantLine}
         </div>
@@ -2397,7 +2458,8 @@ function renderExercises() {
       </div>
     </div>`;
 
-    if (suggestion && suggestion.status === 'stall') {
+    // En el ejercicio del objetivo manda el objetivo: el aviso propone bajar peso y se contradirían.
+    if (suggestion && suggestion.status === 'stall' && !isGoal) {
       html += `<div class="stall-alert">⚠ ${suggestion.reason}. Prueba: baja a ${Math.max(0, suggestion.mainWeight - ex.step * 2)}kg × ${ex.reps} reps completas y vuelve a subir progresivamente.</div>`;
     }
 
@@ -2685,6 +2747,8 @@ function collectWorkoutData() {
 
   const cardioDone = getStorage('cardio-' + getSelectedDayKey()) || false;
   const out = { date: getSelectedDayKey(), viaId: selectedVia, viaName: via.name + ' ' + via.subtitle, sessionId: selectedSession, exercises, cardio: cardioDone };
+  const goal = getSessionGoal(via, out.date);
+  if (goal) out.goal = goal;
   const note = readDayNote();
   if (note) out.note = note;
   return out;
