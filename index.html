@@ -3225,6 +3225,10 @@ function ensurePhaseConfig() {
   if (cur.ronda != null && SemaforoLib.normalizePhase(cur).ronda < SemaforoLib.DEFAULT_PHASE.ronda) {
     setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE)); return;
   }
+  // La ronda 12 salió con fin el 14 feb; la revisión es el 3 mar. Solo cambia esa fecha.
+  if (cur.ronda === 12 && cur.objetivo === '2027-02-14') {
+    setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, cur, { objetivo: '2027-03-03' })); return;
+  }
   // Antes había dos fechas (ronda 26 oct–21 dic y fase 27 nov–16 dic); ahora una sola: 26 oct–16 dic.
   if (cur.ronda == null) {
     setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE));
