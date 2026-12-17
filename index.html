@@ -2199,6 +2199,14 @@ function onSessionSelectChange(value) {
   selectSession(parseInt(value));
 }
 
+// La ronda 12 empezó a mitad de semana: lo hecho el 14-16 dic con la rutina anterior cuenta como
+// su sesión equivalente de la nueva. Solo afecta al contador; los entrenos guardados no cambian.
+const R12_EQUIVALENTES = { 'VIA 1 Espalda': 1, 'VIA 2 Pecho': 3, 'VIA 3 Pierna': 2 };
+function weekSessionId(w) {
+  if (w.date >= '2026-12-14' && w.date < '2026-12-17' && R12_EQUIVALENTES[w.viaName]) return R12_EQUIVALENTES[w.viaName];
+  return w.sessionId;
+}
+
 function getWeekCompletedSessions(refDate) {
   const { mon, sun } = getWeekRange(refDate || workoutDate);
   const done = new Set();
@@ -2213,8 +2221,9 @@ function getWeekCompletedSessions(refDate) {
     });
 
   weekWorkouts.forEach(w => {
-    if (w.sessionId && PROGRAM.sessions.find(s => s.id === w.sessionId)) {
-      done.add(w.sessionId);
+    const sid = weekSessionId(w);
+    if (sid && PROGRAM.sessions.find(s => s.id === sid)) {
+      done.add(sid);
     } else if (w.viaId) {
       const matching = PROGRAM.sessions.filter(s => s.viaId === w.viaId);
       const alreadyDone = matching.find(s => done.has(s.id));
@@ -2238,7 +2247,8 @@ function getWeekExtras(refDate) {
   const extras = [];
   week.forEach(w => {
     if (w.alt) { extras.push('Entreno alternativo' + (w.note ? ': ' + String(w.note).slice(0, 60) : '')); return; }
-    let session = w.sessionId ? PROGRAM.sessions.find(s => s.id === w.sessionId) : null;
+    const sid = weekSessionId(w);
+    let session = sid ? PROGRAM.sessions.find(s => s.id === sid) : null;
     if (!session && w.viaId) {
       const matching = PROGRAM.sessions.filter(s => s.viaId === w.viaId);
       session = matching.find(s => !seen.has(s.id)) || matching[0] || null;
@@ -3225,9 +3235,12 @@ function ensurePhaseConfig() {
   if (cur.ronda != null && SemaforoLib.normalizePhase(cur).ronda < SemaforoLib.DEFAULT_PHASE.ronda) {
     setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE)); return;
   }
-  // La ronda 12 salió con fin el 14 feb; la revisión es el 3 mar. Solo cambia esa fecha.
-  if (cur.ronda === 12 && cur.objetivo === '2027-02-14') {
-    setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, cur, { objetivo: '2027-03-03' })); return;
+  // La ronda 12 salió del 21 dic al 14 feb; empieza el 17 dic y acaba el 3 mar. Solo cambian esas fechas.
+  if (cur.ronda === 12 && (cur.inicio === '2026-12-21' || cur.objetivo === '2027-02-14')) {
+    setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, cur, {
+      inicio: cur.inicio === '2026-12-21' ? '2026-12-17' : cur.inicio,
+      objetivo: cur.objetivo === '2027-02-14' ? '2027-03-03' : cur.objetivo,
+    })); return;
   }
   // Antes había dos fechas (ronda 26 oct–21 dic y fase 27 nov–16 dic); ahora una sola: 26 oct–16 dic.
   if (cur.ronda == null) {
