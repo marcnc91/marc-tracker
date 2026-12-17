@@ -64,12 +64,23 @@
     return n;
   }
 
-  // ex: { name, exerciseId (ya resuelto), sets, reps, rest, step }
+  // ex: { name, exerciseId (ya resuelto), sets, reps, rest, step, start? }
+  // start: peso acordado para el primer día de la ronda (null = ese día se prueba, sin objetivo).
   function candidato(store, viaId, ex, hoy, desde) {
     if (!(ex.step > 0) || !ex.exerciseId) return null;
     const todas = sesiones(store, ex.exerciseId, hoy);
-    if (!todas.length) return null;
     const ronda = desde ? todas.filter(s => s.date >= desde) : todas;
+    if (ex.start !== undefined && !ronda.length) {
+      if (!(ex.start > 0)) return null;
+      const reps = int(ex.reps) || 10;
+      return {
+        viaId, exerciseId: ex.exerciseId, ejercicio: ex.name, sinSubir: 0, tipo: 'peso', peso: ex.start, reps,
+        record: todas.length > 0 && ex.start > Math.max(...todas.map(s => s.max)),
+        texto: `${kg(ex.start)} × ${reps} en al menos una serie`, motivo: 'Peso acordado para empezar la ronda.',
+        prioridad: (ex.rest >= CONFIG.descansoBasico ? 3 : 0) + 1,
+      };
+    }
+    if (!todas.length) return null;
     const estancado = sinSubir(ronda);
     const last = todas[todas.length - 1];
     const reps = int(ex.reps) || 10;

@@ -956,7 +956,7 @@ input.file-input-hidden { display: none; }
 .daily-stat { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .daily-stats label { font-size: 15px; width: 82px; }
 .daily-stats { flex-direction: column; align-items: stretch; }
-.daily-stats .daily-weight-input { width: 62px; }
+.daily-stats .daily-weight-input { width: 78px; }
 .daily-stats .daily-weight-saved { min-width: 10px; }
 
 /* ─── Share ─────────────────────────────────────────── */
@@ -1005,7 +1005,7 @@ input.file-input-hidden { display: none; }
 .sem-why ul { margin: 4px 0 0; padding-left: 18px; }
 .sem-why li { margin: 3px 0; }
 .sem-row-range { grid-column: 2 / 4; font-size: 12px; color: var(--text3); font-variant-numeric: tabular-nums; }
-.sem-verdict { display: flex; align-items: center; gap: 10px; padding: 12px 0 4px; }
+.sem-verdict { flex-wrap: wrap; row-gap: 6px; display: flex; align-items: center; gap: 10px; padding: 12px 0 4px; }
 .sem-verdict-pill { font-size: 15px; font-weight: 700; padding: 5px 12px; border-radius: 20px; color: var(--text); background: var(--fill); }
 .sem-verdict-pill.green { color: var(--sem-green-text); background: color-mix(in srgb, var(--sem-green) 16%, transparent); }
 .sem-verdict-pill.amber { color: var(--sem-amber-text); background: color-mix(in srgb, var(--sem-amber) 18%, transparent); }
@@ -1422,57 +1422,57 @@ input.file-input-hidden { display: none; }
 
 const MACROS = { prot: 160, carb: 330, fat: 75 };
 
+// start: peso acordado para el primer día de la ronda (null = se prueba ese día). Manda hasta que hay
+// una sesión del ejercicio en la ronda; después, la progresión normal. rir: repeticiones en reserva del plan.
 const PROGRAM = {
   vias: [
     {
-      id: 1, name: 'VIA 1', subtitle: 'Espalda',
+      id: 1, name: 'VIA 1', subtitle: 'Torso A',
       exercises: [
-        { name: 'Lumbares en banco romano', exerciseId: 'lumbares', sets: 2, reps: 15, rest: 60, step: 2.5, note: 'Es un calentamiento · RIR 1' },
-        { name: 'Remo bajo en máquina', exerciseId: 'remo-bajo-maquina', sets: 3, reps: 8, rest: 120, step: 2.5, note: 'O remo con mancuerna · RIR 1' },
-        { name: 'Remo alto en máquina', exerciseId: 'remo-alto', sets: 3, reps: 10, rest: 90, step: 2.5 },
-        { name: 'Jalón agarre cerrado', exerciseId: 'jalon-cerrado', sets: 3, reps: 8, rest: 120, step: 2.5, note: 'RIR 1' },
-        { name: 'Jalón agarre abierto', exerciseId: 'jalon-abierto', sets: 3, reps: 10, rest: 90, step: 2.5 },
-        { name: 'Deltoides posterior en polea', exerciseId: 'deltoides-posterior-polea', sets: 2, reps: 10, rest: 90, step: 1.25 },
-        { name: 'Curl polea baja', exerciseId: 'curl-polea-keiser', sets: 2, reps: 10, rest: 90, step: 1.25 },
+        { name: 'Dominadas', exerciseId: 'dominadas', sets: 2, reps: 8, rest: 120, step: 2.5, rir: 1, start: null, note: 'Sin lastre' },
+        { name: 'Press plano con barra libre', exerciseId: 'press-plano-barra', sets: 2, reps: 8, rest: 120, step: 2.5, rir: 1, start: 55, note: 'Peso total, barra incluida' },
+        { name: 'Remo cerrado en máquina', exerciseId: 'remo-bajo-maquina', sets: 2, reps: 10, rest: 90, step: 2.5, rir: 0, start: 47.5 },
+        { name: 'Press inclinado barra guiada', exerciseId: 'press-inclinado-guiada', sets: 2, reps: 10, rest: 90, step: 2.5, rir: 0, start: 45 },
+        { name: 'Remo abierto mancuernas en banco', exerciseId: 'remo-abierto-mancuernas', sets: 2, reps: 10, rest: 90, step: 2, rir: 0, start: 20, note: 'kg por mano' },
+        { name: 'Crunch en máquina', exerciseId: 'crunch-maquina', sets: 3, reps: 15, rest: 60, step: 2.5, rir: 0, start: 38 },
+        { name: 'Elevaciones de piernas', exerciseId: 'elevaciones-piernas', sets: 3, reps: 15, rest: 60, step: 0, rir: 0 },
       ]
     },
     {
-      id: 2, name: 'VIA 2', subtitle: 'Pecho',
+      id: 2, name: 'VIA 2', subtitle: 'Pierna',
       exercises: [
-        { name: 'Press inclinado barra guiada', exerciseId: 'press-inclinado-guiada', sets: 3, reps: 6, rest: 150, step: 2.5, note: 'Poca inclinación · libre o guiada · RIR 1' },
-        { name: 'Press plano con barra libre o guiada', exerciseId: 'press-plano-barra', sets: 3, reps: 8, rest: 120, step: 2.5, note: 'RIR 1' },
-        { name: 'Contractora', exerciseId: 'contractora', sets: 2, reps: 10, rest: 90, step: 2.5 },
-        { name: 'Cruces de poleas hacia abajo', exerciseId: 'cruces-polea', sets: 2, reps: 10, rest: 90, step: 1.25 },
-        { name: 'Elevaciones laterales en máquina de pie', exerciseId: 'lateral-maquina', sets: 2, reps: 10, rest: 90, step: 1.25 },
-        { name: 'Extensiones en polea', exerciseId: 'triceps-polea-keiser', sets: 2, reps: 8, rest: 90, step: 1.25 },
-        { name: 'Press francés en polea', exerciseId: 'french-polea', sets: 2, reps: 10, rest: 75, step: 1.25 },
-        { name: 'Crunch en polea', exerciseId: 'crunch-polea', sets: 2, reps: 12, rest: 75, step: 1.25 },
+        { name: 'Aductores en máquina', exerciseId: 'aductores', sets: 2, reps: 8, rest: 90, step: 2.5, rir: 0, start: 56 },
+        { name: 'Abductores en máquina', exerciseId: 'abductores', sets: 2, reps: 8, rest: 90, step: 2.5, rir: 0, start: 65 },
+        { name: 'Hip thrust', exerciseId: 'hip-thrust', sets: 3, reps: 8, rest: 120, step: 2.5, rir: 0, start: 110 },
+        { name: 'Isquios sentado en máquina', exerciseId: 'isquios-sentado', sets: 3, reps: 10, rest: 90, step: 2.5, rir: 0, start: 60, note: 'O de pie' },
+        { name: 'Cuádriceps en máquina', exerciseId: 'extension-cuadriceps', sets: 2, reps: 10, rest: 90, step: 2.5, rir: 0, start: 77 },
+        { name: 'Prensa inclinada', exerciseId: 'prensa-inclinada', sets: 2, reps: 12, rest: 120, step: 5, rir: 1, start: 150 },
+        { name: 'Sentadilla guiada', exerciseId: 'sentadilla-guiada', sets: 2, reps: 12, rest: 120, step: 2.5, rir: 1, start: 40, note: 'Apunta solo los discos' },
       ]
     },
     {
-      id: 3, name: 'VIA 3', subtitle: 'Pierna',
+      id: 3, name: 'VIA 3', subtitle: 'Torso B',
       exercises: [
-        { name: 'Hip thrust', exerciseId: 'hip-thrust', sets: 2, reps: 6, rest: 150, step: 2.5, note: 'Calentar primero · RIR 1' },
-        { name: 'Prensa inclinada', exerciseId: 'prensa-inclinada', sets: 2, reps: 8, rest: 150, step: 5, note: 'RIR 1' },
-        { name: 'Sentadilla con cinturón', exerciseId: 'sentadilla-cinturon', sets: 2, reps: 10, rest: 120, step: 2.5, note: 'O máquina o hack · RIR 1' },
-        { name: 'Cuádriceps a 1 pierna', exerciseId: 'extension-cuadriceps-1pierna', sets: 2, reps: 10, rest: 90, step: 2.5, note: 'x pierna' },
-        { name: 'Isquios sentado en máquina', exerciseId: 'isquios-sentado', sets: 2, reps: 10, rest: 90, step: 2.5 },
-        { name: 'Isquios tumbado en máquina', exerciseId: 'isquios-tumbado', sets: 2, reps: 12, rest: 90, step: 2.5 },
-        { name: 'Máquina aductores', exerciseId: 'aductores', sets: 2, reps: 12, rest: 90, step: 2.5 },
-        { name: 'Gemelos en prensa', exerciseId: 'gemelos-prensa', sets: 3, reps: 15, rest: 90, step: 5 },
+        { name: 'Press inclinado con mancuernas', exerciseId: 'press-inclinado-mancuernas', sets: 2, reps: 8, rest: 120, step: 2, rir: 1, start: 24, note: 'kg por mano · o máquina unilateral' },
+        { name: 'Jalón cerrado', exerciseId: 'jalon-cerrado', sets: 2, reps: 8, rest: 120, step: 2.5, rir: 1, start: 20 },
+        { name: 'Press plano con mancuernas', exerciseId: 'press-plano-mancuernas', sets: 2, reps: 10, rest: 90, step: 2, rir: 0, start: 22, note: 'kg por mano · o máquina unilateral' },
+        { name: 'Remo cerrado en polea baja', exerciseId: 'remo-polea-cerrado', sets: 2, reps: 10, rest: 90, step: 2.5, rir: 0, start: null },
+        { name: 'Contractora', exerciseId: 'contractora', sets: 2, reps: 10, rest: 90, step: 2.5, rir: 0, start: 27 },
+        { name: 'Crunch en máquina', exerciseId: 'crunch-maquina', sets: 3, reps: 15, rest: 60, step: 2.5, rir: 0, start: 38 },
+        { name: 'Elevaciones de piernas', exerciseId: 'elevaciones-piernas', sets: 3, reps: 15, rest: 60, step: 0, rir: 0 },
       ]
     },
     {
       id: 4, name: 'VIA 4', subtitle: 'Hombro y brazos',
       exercises: [
-        { name: 'Press vertical en máquina', exerciseId: 'press-vertical-maquina', sets: 2, reps: 8, rest: 120, step: 2.5, note: 'Calentar primero · RIR 1' },
-        { name: 'Elevaciones laterales de pie', exerciseId: 'lateral-mancuerna-pie', sets: 3, reps: 10, rest: 90, step: 1.25 },
-        { name: 'Pájaros con mancuernas', exerciseId: 'pajaros-mancuernas', sets: 2, reps: 10, rest: 90, step: 1.25, note: 'RIR 1' },
-        { name: 'Curl en máquina', exerciseId: 'curl-maquina-r8', sets: 3, reps: 10, rest: 90, step: 2.5 },
-        { name: 'Curl concentrado mancuerna', exerciseId: 'curl-concentrado', sets: 2, reps: 12, rest: 75, step: 1.25, note: 'x brazo' },
-        { name: 'Fondos en máquina', exerciseId: 'fondos-maquina', sets: 3, reps: 10, rest: 90, step: 2.5 },
-        { name: 'Patada tríceps mancuerna', exerciseId: 'patada-triceps-mancuerna', sets: 2, reps: 12, rest: 75, step: 1.25, note: 'x brazo' },
-        { name: 'Elevaciones de piernas tumbado', exerciseId: 'elevaciones-piernas', sets: 3, reps: 15, rest: 60, step: 0 },
+        { name: 'Rotaciones externas en polea', exerciseId: 'rotacion-externa-polea', sets: 2, reps: 10, rest: 30, step: 0, rir: 2, note: 'x brazo · es un calentamiento' },
+        { name: 'Pájaros en máquina', exerciseId: 'pajaros-maquina', sets: 3, reps: 10, rest: 90, step: 1.25, rir: 0, start: 12 },
+        { name: 'Elevaciones laterales sentado', exerciseId: 'lateral-mancuerna-sentado', sets: 3, reps: 10, rest: 90, step: 1.25, rir: 0, start: 12 },
+        { name: 'Elevaciones frontales en banco', exerciseId: 'frontal-mancuerna-banco', sets: 3, reps: 10, rest: 90, step: 1.25, rir: 0, start: null },
+        { name: 'Fondos para tríceps en máquina', exerciseId: 'fondos-maquina', sets: 3, reps: 8, rest: 75, step: 2.5, rir: 1, start: 82.5 },
+        { name: 'Press francés barra Z', exerciseId: 'french-barra-z', sets: 2, reps: 10, rest: 60, step: 1.25, rir: 0, start: 25 },
+        { name: 'Bíceps barra Z', exerciseId: 'curl-barra-z', sets: 3, reps: 8, rest: 75, step: 1.25, rir: 1, start: 33 },
+        { name: 'Bíceps en máquina', exerciseId: 'curl-maquina-r8', sets: 2, reps: 10, rest: 60, step: 2.5, rir: 0, start: 30 },
       ]
     },
     {
@@ -1536,7 +1536,9 @@ const MEALS = [
   {
     name: 'Merienda', icon: '🥜',
     items: [
-      { id: 'merienda-batido', label: 'Batido + Creatina', desc: '40g crema de arroz + 40g proteína en polvo + 7g creatina', kcal: 300 },
+      { id: 'merienda-batido', label: 'Opción 1: batido + creatina', desc: '40g crema de arroz + 40g proteína en polvo + 7g creatina', kcal: 300 },
+      { id: 'merienda-bocadillo', label: 'Opción 2: sándwich o bocadillo', desc: '60-70g pan + 100g fiambre de pavo, o 60g jamón o lomo embuchado (+ 7g creatina)', kcal: 280, alt: true },
+      { id: 'merienda-queso', label: 'Opción 3: lácteo con cereales', desc: '250g queso fresco batido 0% o 2 yogures proteicos + 30g cereales sin azúcar (+ 7g creatina)', kcal: 240, alt: true },
     ]
   },
   {
@@ -1896,6 +1898,11 @@ function changeMachine(ei) {
 function getWeightSuggestion(ex, viaId, exerciseIdx, excludeKey) {
   if (!ex.step || ex.step === 0) return null;
   const hist = getExerciseAllHistory(viaId, exerciseIdx, undefined, excludeKey);
+  const inRound = hist.filter(h => h.date >= roundStart());
+  if (ex.start !== undefined && !inRound.length) {
+    if (!(ex.start > 0)) return null;
+    return { suggested: ex.start, status: 'start', reason: 'Peso acordado para empezar la ronda', mainWeight: ex.start, pr: Math.max(0, ...hist.map(h => h.weight)), rir: null };
+  }
   if (hist.length === 0) return null;
   const last = hist[hist.length - 1];
   const targetReps = typeof ex.reps === 'number' ? ex.reps : parseInt(ex.reps) || 10;
@@ -1906,7 +1913,7 @@ function getWeightSuggestion(ex, viaId, exerciseIdx, excludeKey) {
   const totalSets = setsWithWeight.length;
   const ratio = hitsTarget / totalSets;
   const pr = Math.max(...hist.map(h => h.weight));
-  const sameWeightSessions = hist.filter(h => Math.abs(h.weight - mainWeight) < 0.1).length;
+  const sameWeightSessions = (ex.start !== undefined ? inRound : hist).filter(h => Math.abs(h.weight - mainWeight) < 0.1).length;
   // RIR (reps en reserva) de la última sesión: 0 = al fallo, 1-2 = objetivo ideal, 3+ = sobró margen
   const rir = (last.rir === 0 || last.rir) ? Number(last.rir) : null;
 
@@ -2314,6 +2321,23 @@ function goalCard(goal, savedWorkout) {
   </div>`;
 }
 
+// ¿Lo guardado corresponde a la rutina actual? Las vías se llaman igual en todas las rondas:
+// sin esto, un día de una ronda anterior se vería con los ejercicios de ahora y al guardar se mezclaría.
+function matchesProgram(saved) {
+  const via = saved && PROGRAM.vias.find(v => v.id === saved.viaId);
+  if (!via || !Array.isArray(saved.exercises)) return false;
+  return saved.exercises.length === via.exercises.length && saved.exercises.filter((e, i) => (e.originalName || e.name) === via.exercises[i].name).length >= via.exercises.length / 2;
+}
+function pastRoundCard(w) {
+  const rows = w.exercises.map(ex => {
+    const sets = (ex.sets || []).filter(s => s.weight || s.reps).map(s => `${s.weight || '?'}kg×${s.reps || '?'}`).join(' | ');
+    return sets ? `<div class="history-exercise"><div class="history-exercise-name">${escapeHtml(ex.name)}</div><div class="history-sets">${sets}${ex.rir != null ? ` · RIR ${ex.rir}` : ''}</div></div>` : '';
+  }).join('');
+  return `<div class="exercise-card day-note-card"><div class="exercise-name">${escapeHtml(w.viaName || 'Entreno')}</div>
+    <div class="exercise-target">Entreno de una ronda anterior (solo lectura)</div>${rows}
+    ${w.note ? `<div class="history-note">📝 ${escapeHtml(w.note)}</div>` : ''}</div>`;
+}
+
 function renderExercises() {
   const container = document.getElementById('exerciseList');
 
@@ -2369,6 +2393,11 @@ function renderExercises() {
   }
 
   const via = PROGRAM.vias.find(v => v.id === selectedVia);
+  if (savedWorkout && savedWorkout.viaId === via.id && !matchesProgram(savedWorkout)) {
+    container.innerHTML = pastRoundCard(savedWorkout);
+    document.getElementById('saveBar').style.display = 'none';
+    return;
+  }
   let html = '';
   const programIssues = getProgramIssues();
   if (programIssues.length) html += `<div class="stall-alert">⚠ La rutina usa ejercicios que no están en el catálogo. No se guardará bien su historial hasta corregirlo en exercises.js:<br>${programIssues.map(escapeHtml).join('<br>')}</div>`;
@@ -2383,7 +2412,7 @@ function renderExercises() {
   if (isSavedThisVia) {
     html += buildSessionSummaryCard(via, savedWorkout);
   } else {
-    html += `<div class="rir-hint">💡 Acaba cada ejercicio con RIR 1-2 (1-2 reps en reserva), no al fallo. Marca el RIR real de cada ejercicio para recibir mejores sugerencias de peso.</div>`;
+    html += `<div class="rir-hint">💡 Cada ejercicio lleva su RIR (reps en reserva): RIR 1 = para cuando te quede una; RIR 0 = hasta la última que salga con buena técnica. Marca el RIR real para recibir mejores sugerencias de peso.</div>`;
   }
 
   via.exercises.forEach((ex, ei) => {
@@ -2396,7 +2425,7 @@ function renderExercises() {
 
     let suggBadge = '';
     if (suggestion) {
-      const icons = { up: '↑', hold: '=', down: '↓', stall: '⚠', pr: '★' };
+      const icons = { start: '→', up: '↑', hold: '=', down: '↓', stall: '⚠', pr: '★' };
       suggBadge = `<span class="suggestion-badge ${suggestion.status}" title="${suggestion.reason}">${icons[suggestion.status]} ${suggestion.suggested}kg</span>`;
     }
 
@@ -2417,7 +2446,7 @@ function renderExercises() {
       <div class="exercise-header">
         <div>
           <div class="exercise-name">${isGoal ? '<span role="img" aria-label="Objetivo de hoy">🎯</span> ' : ''}${ex.name}${prevWeight ? `<span class="previous-weight">prev: ${prevWeight}kg</span>` : ''}${e1rm}${suggBadge}</div>
-          <div class="exercise-target">${ex.sets}×${ex.reps}${ex.note ? ' · ' + ex.note : ''}${loadNote}</div>
+          <div class="exercise-target">${ex.sets}×${ex.reps}${ex.rir != null ? ' · RIR ' + ex.rir : ''}${ex.note ? ' · ' + ex.note : ''}${loadNote}</div>
           ${variantLine}
         </div>
         <div class="exercise-meta">
@@ -2607,8 +2636,10 @@ function buildSessionSummaryCard(via, savedWorkout) {
   if (easy.length > 0) more.push(`Te sobró margen (RIR 3+) en ${names(easy)}: hoy podías haber cargado más.`);
   if (avgRir !== null) {
     const r = avgRir.toFixed(1);
-    if (avgRir < 0.5) more.push(`RIR medio ${r}: fuiste muy al límite. No hacía falta más, cuida la fatiga.`);
-    else if (avgRir >= 2.5) more.push(`RIR medio ${r}: hay margen, la próxima puedes apretar más.`);
+    const plan = via.exercises.map(ex => ex.rir).filter(v => v != null);
+    const planRir = plan.length ? plan.reduce((a, b) => a + b, 0) / plan.length : 1;
+    if (avgRir < planRir - 0.5) more.push(`RIR medio ${r}: fuiste muy al límite. No hacía falta más, cuida la fatiga.`);
+    else if (avgRir >= planRir + 1.5) more.push(`RIR medio ${r}: hay margen, la próxima puedes apretar más.`);
     else more.push(`RIR medio ${r}: intensidad ajustada, no hacía falta más.`);
   } else {
     more.push('Marca el RIR de cada ejercicio y te diré si te quedó margen.');
@@ -2638,7 +2669,7 @@ function buildSessionSummaryCard(via, savedWorkout) {
       : 'peso corporal';
     let nextHtml = '';
     if (e.next) {
-      const tag = { up: 'sube', pr: 'sube', hold: 'repite', stall: 'estancado', down: 'baja' }[e.next.status] || '';
+      const tag = { up: 'sube', pr: 'sube', hold: 'repite', start: 'inicio de ronda', stall: 'estancado', down: 'baja' }[e.next.status] || '';
       const why = e.next.status === 'pr' ? 'Todas las reps OK: sube y sería tu mejor peso hasta ahora.' : e.next.reason;
       nextHtml = `<div class="ss-ex-next">→ Próximo entreno: ${fmtKg(e.next.suggested)}kg${tag ? ` (${tag})` : ''}<div class="why">${why}</div></div>`;
     }
@@ -2661,6 +2692,7 @@ function renderDailyWeightBar() {
   const dk = workoutDateKey();
   const saved = getDailyWeight(dk);
   const sleep = getSleep(dk);
+  const steps = getSteps(dk);
   return `<div class="daily-weight-bar daily-stats">
     <div class="daily-stat">
       <label for="dwInput">⚖️ Peso</label>
@@ -2675,6 +2707,13 @@ function renderDailyWeightBar() {
         value="${sleep ? formatSleep(sleep) : ''}" onchange="onSleepChange(this)">
       <span class="set-unit">h</span>
       <span class="daily-weight-saved" id="slSaved">${sleep ? '✓' : ''}</span>
+    </div>
+    <div class="daily-stat" title="Pasos del día">
+      <label for="stInput">👟 Pasos</label>
+      <input id="stInput" class="daily-weight-input" type="text" inputmode="numeric" placeholder="0"
+        value="${steps ? formatSteps(steps) : ''}" onchange="onStepsChange(this)">
+      <span class="set-unit">de ${formatSteps(STEPS_GOAL)}</span>
+      <span class="daily-weight-saved" id="stSaved">${stepsMark(steps)}</span>
     </div>
   </div>`;
 }
@@ -2698,6 +2737,26 @@ function onSleepChange(input) {
   if (v > 0) setStorage(key, v); else removeStorage(key);
   input.value = v > 0 ? formatSleep(v) : '';
   if (ok) ok.textContent = v > 0 ? '✓' : '';
+}
+
+// PASOS del día, en 'steps-AAAA-MM-DD' (entero). Acepta "10432", "10.432" o "10 432".
+const STEPS_GOAL = 10000;
+function getSteps(dateStr) { const v = getStorage('steps-' + dateStr); return typeof v === 'number' && v > 0 ? v : null; }
+function parseSteps(txt) {
+  const t = String(txt || '').replace(/[.,\s]/g, '');
+  if (!t) return 0;
+  return /^\d{1,6}$/.test(t) ? parseInt(t, 10) : NaN;
+}
+function formatSteps(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function stepsMark(n) { return !n ? '' : n >= STEPS_GOAL ? '✓' : `<span style="color:var(--text2);font-weight:500">faltan ${formatSteps(STEPS_GOAL - n)}</span>`; }
+function onStepsChange(input) {
+  const n = parseSteps(input.value);
+  const ok = document.getElementById('stSaved');
+  if (Number.isNaN(n)) { showToast('Pasos: pon solo el número, p. ej. 10432'); if (ok) ok.textContent = ''; return; }
+  const key = 'steps-' + workoutDateKey();
+  if (n > 0) setStorage(key, n); else removeStorage(key);
+  input.value = n > 0 ? formatSteps(n) : '';
+  if (ok) ok.innerHTML = stepsMark(n);
 }
 
 function onDailyWeightChange(val) {
@@ -2821,8 +2880,9 @@ function promotePastDrafts() {
   const promoted = [];
   Object.keys(localStorage).filter(k => k.startsWith(DRAFT_PREFIX)).sort().forEach(k => {
     const dayKey = k.slice(DRAFT_PREFIX.length);
-    if (dayKey >= today) return;
     const draft = getDraft(dayKey);
+    // El de hoy sigue abierto, salvo que sea de la rutina anterior (ronda recién cambiada).
+    if (dayKey >= today && (!draft || matchesProgram(draft))) return;
     if (!draft || !workoutHasData(draft) || !PROGRAM.vias.some(v => v.id === draft.viaId)) { removeDraft(dayKey); return; }
     const saved = getStorage('workout-' + dayKey);
     // Si ese día ya hay otro entreno (u otro descanso) guardado, no se pisa: el borrador se queda
@@ -2866,8 +2926,9 @@ function setReviewRating(v) {
 }
 
 function sleepLine(date) {
-  const v = getSleep(date);
-  return v ? `<div class="history-rating">😴 Dormiste ${formatSleep(v)} h</div>` : '';
+  const v = getSleep(date), n = getSteps(date);
+  return (v ? `<div class="history-rating">😴 Dormiste ${formatSleep(v)} h</div>` : '')
+    + (n ? `<div class="history-rating">👟 ${formatSteps(n)} pasos${n >= STEPS_GOAL ? ' ✓' : ''}</div>` : '');
 }
 function ratingLine(data) {
   const r = RATINGS.find(x => x.v === data.rating);
@@ -3013,7 +3074,7 @@ function renderDiet() {
       if (item.choices) {
         const c = item.choices[0];
         mealKcal += c.kcal || 0;
-      } else if (item.kcal) {
+      } else if (item.kcal && !item.alt) { // alt: alternativa a otra opción, no suma
         mealKcal += item.kcal;
       }
     });
@@ -3160,17 +3221,19 @@ function getPhaseConfig() { return SemaforoLib.normalizePhase(getStorage(Semafor
 function ensurePhaseConfig() {
   const cur = getStorage(SemaforoLib.PHASE_KEY);
   if (!cur) { setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE)); return; }
+  // Ronda nueva cargada en la app: se pasa sola a ella (los datos guardados no se tocan).
+  if (cur.ronda != null && SemaforoLib.normalizePhase(cur).ronda < SemaforoLib.DEFAULT_PHASE.ronda) {
+    setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE)); return;
+  }
   // Antes había dos fechas (ronda 26 oct–21 dic y fase 27 nov–16 dic); ahora una sola: 26 oct–16 dic.
   if (cur.ronda == null) {
-    const upd = Object.assign({}, cur, { ronda: SemaforoLib.DEFAULT_PHASE.ronda });
-    if (cur.inicio === '2026-11-27') upd.inicio = SemaforoLib.DEFAULT_PHASE.inicio;
-    setStorage(SemaforoLib.PHASE_KEY, upd);
+    setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE));
   }
 }
 function semaforoStore() {
   const out = {};
   Object.keys(localStorage).forEach(k => {
-    if (k.startsWith('weight-') || k.startsWith('medidas-') || k.startsWith('workout-') || k.startsWith('sleep-') || k === 'exercise-custom') out[k] = getStorage(k);
+    if (k.startsWith('weight-') || k.startsWith('medidas-') || k.startsWith('workout-') || k.startsWith('sleep-') || k.startsWith('steps-') || k === 'exercise-custom') out[k] = getStorage(k);
   });
   return out;
 }
@@ -3240,13 +3303,13 @@ function resumenStore() {
   const o = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (/^(workout|weight|sleep)-\d{4}-\d{2}-\d{2}$/.test(k)) o[k] = localStorage.getItem(k);
+    if (/^(workout|weight|sleep|steps)-\d{4}-\d{2}-\d{2}$/.test(k)) o[k] = localStorage.getItem(k);
   }
   return o;
 }
 function resumenRango(p) {
   const hoy = toLocalDateStr(new Date());
-  if (p === 'ronda') { const ph = getPhaseConfig(); return { desde: ph.inicio, hasta: hoy < ph.objetivo ? hoy : ph.objetivo, titulo: roundLabel(), hoy }; }
+  if (p === 'ronda') { const ph = getPhaseConfig(); return { desde: ph.inicio, hasta: hoy < ph.inicio ? ph.inicio : hoy < ph.objetivo ? hoy : ph.objetivo, titulo: roundLabel(), hoy }; }
   if (p === 'todo') return { desde: null, hasta: hoy, titulo: 'Desde el principio', hoy };
   const y = hoy.slice(0, 4);
   return { desde: y + '-01-01', hasta: hoy, titulo: 'Tu ' + y, hoy };
@@ -3287,6 +3350,7 @@ function renderResumen() {
       ${tile('😌 Descansos', r.descansos)}
       ${tile('⚖️ Peso', pesoN, pesoS)}
       ${tile('😴 Sueño medio', r.sueno ? `${String(r.sueno.media).replace('.', ',')}<small>h</small>` : '—', r.sueno ? `${r.sueno.noches} ${r.sueno.noches === 1 ? 'noche' : 'noches'} apuntadas` : 'Apúntalo junto al peso')}
+      ${tile('👟 Pasos de media', r.pasos ? formatSteps(r.pasos.media) : '—', r.pasos ? `${r.pasos.cumplidos} de ${r.pasos.dias} días con ${formatSteps(STEPS_GOAL)}` : 'Apúntalos junto al peso')}
     </div>
     ${recs.length ? `<div class="resumen-records"><div class="t">Últimos récords</div>${recs.map(x => `<div class="r"><span>${escapeHtml(x.ejercicio)}</span><span>${String(x.peso).replace('.', ',')} kg · ${formatSessionDate(x.date)}</span></div>`).join('')}</div>` : ''}
   </div>
@@ -4088,7 +4152,7 @@ switchTab('workout');
 function isBackupKey(key) {
   if (key === 'exercise-migration-backup') return false; // copia interna previa a la migración
   if (key === SemaforoLib.PHASE_KEY) return true;         // configuración de la fase (se importa y se copia)
-  return ['workout-', 'diet-', 'medidas-', 'cardio-', 'weight-', 'sleep-', 'exercise-'].some(p => key.startsWith(p));
+  return ['workout-', 'diet-', 'medidas-', 'cardio-', 'weight-', 'sleep-', 'steps-', 'exercise-'].some(p => key.startsWith(p));
 }
 
 function exportData() {

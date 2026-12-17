@@ -11,7 +11,7 @@
 
   const PHASE_KEY = 'phase-config';
   const DEFAULT_PHASE = {
-    ronda: 11, tipo: 'hipertrofia', inicio: '2026-10-26', objetivo: '2026-12-16',
+    ronda: 12, tipo: 'hipertrofia', inicio: '2026-12-21', objetivo: '2027-02-14',
     kcal: 2700, prot: 160, carb: 330, fat: 75,
   };
 

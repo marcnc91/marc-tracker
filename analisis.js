@@ -132,7 +132,7 @@
     const evaluados = ejercicios.filter(e => e.sesiones.length >= 2);
     return {
       desde: desde === '0000-00-00' ? null : desde, hasta: hasta === '9999-12-31' ? null : hasta,
-      sesiones, descansos, alternativos, notasDia, ejercicios, sueno: sleepSummary(store, desde, hasta),
+      sesiones, descansos, alternativos, notasDia, ejercicios, sueno: sleepSummary(store, desde, hasta), pasos: stepsSummary(store, desde, hasta),
       // Notas del día que hablan de molestias: un único aviso para todo el período.
       molestiasDia: notasDia.filter(n => CONFIG.alertaNota.test(n.nota)).map(n => ({ date: n.date, fecha: fechaCorta(n.date), nota: n.nota })),
       resumen: {
@@ -156,6 +156,15 @@
     return { noches: rows.length, media: avg(rows), media7: avg(ult), menos7: rows.filter(x => x.h < 7).length, ultimas: ult };
   }
 
+  // Pasos diarios ('steps-AAAA-MM-DD') dentro del período.
+  const META_PASOS = 10000;
+  function stepsSummary(store, desde, hasta) {
+    const rows = Object.keys(store).filter(k => k.startsWith('steps-')).map(k => ({ date: k.slice(6), n: Number(store[k]) }))
+      .filter(x => isDate(x.date) && x.n > 0 && x.date >= desde && x.date <= hasta).sort((a, b) => a.date.localeCompare(b.date));
+    if (!rows.length) return null;
+    return { dias: rows.length, media: Math.round(rows.reduce((a, x) => a + x.n, 0) / rows.length), cumplidos: rows.filter(x => x.n >= META_PASOS).length, ultimos: rows.slice(-7) };
+  }
+
   function buildPrompt(res, ctx) {
     const c = ctx || {};
     const L = [];
@@ -167,7 +176,7 @@
     L.push('Reglas:');
     L.push('- NO repases ejercicio por ejercicio ni músculo por músculo. Nombra un ejercicio solo si hay algo que destaque de verdad (lleva varias sesiones estancado o bajando, molestias, va al fallo, o le sobra margen claro) y di qué hacer (p. ej. «en remo bajo, sube a 45 kg»).');
     L.push('- Si todo va bien en algo, no lo comentes por separado: cabe en la frase de resumen.');
-    L.push('- Ten en cuenta mis notas y valoraciones del día (energía, molestias), las horas de sueño, los entrenos alternativos y la fase (dieta y objetivo). Si duermo poco, dilo como posible causa.');
+    L.push('- Ten en cuenta mis notas y valoraciones del día (energía, molestias), las horas de sueño, los pasos diarios, los entrenos alternativos y la fase (dieta y objetivo). Si duermo poco, dilo como posible causa.');
     L.push('- Nada de introducciones, despedidas ni tablas. Máximo 160 palabras en total.');
     L.push('- No inventes datos que no estén aquí. Si falta algo importante, dilo en un punto.');
     L.push('');
@@ -177,6 +186,8 @@
     L.push(`- Período analizado: ${c.rango || `${res.desde || 'inicio'} → ${res.hasta || 'hoy'}`} · ${res.sesiones} sesiones de pesas · ${res.alternativos || 0} entrenos alternativos (descritos en las notas) · ${res.descansos} descansos`);
     if (res.sueno) L.push(`- Sueño: media ${res.sueno.media} h en ${res.sueno.noches} noches registradas (${res.sueno.menos7} por debajo de 7 h) · últimas: ${res.sueno.ultimas.map(x => `${x.date.slice(5)} ${x.h} h`).join(', ')}`);
     else L.push('- Sueño: sin registrar.');
+    if (res.pasos) L.push(`- Pasos (objetivo: ${META_PASOS} cada día): media ${res.pasos.media} en ${res.pasos.dias} días registrados · objetivo cumplido ${res.pasos.cumplidos} días · últimos: ${res.pasos.ultimos.map(x => `${x.date.slice(5)} ${x.n}`).join(', ')}`);
+    else L.push(`- Pasos (objetivo: ${META_PASOS} cada día): sin registrar.`);
     if (c.peso) L.push(`- Peso corporal: ${c.peso}`);
     if (c.semaforo) L.push(`- Semáforo de la fase: ${c.semaforo}`); // una línea por luz, con color, objetivo y causa probable
     L.push('- e1RM = Epley con la carga total (en press en barra guiada se suman 15 kg de barra; en ejercicios de peso corporal se suma mi peso). "carga" es la serie más pesada.');

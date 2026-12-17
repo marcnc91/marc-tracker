@@ -1,6 +1,6 @@
 /* Resumen de entrenos (tipo "tu año en cifras") para un periodo.
    Lógica pura (sin DOM). Navegador: window.ResumenLib · Node: require('./resumen.js').
-   Lee workout-*, weight-* y sleep-*. No escribe nada. */
+   Lee workout-*, weight-*, sleep-* y steps-*. No escribe nada. */
 (function (root, factory) {
   const lib = factory();
   if (typeof module === 'object' && module.exports) module.exports = lib;
@@ -81,6 +81,9 @@
 
     const suenoRango = entries(store, 'sleep-').filter(e => inRange(e.date, desde, hasta)).map(e => num(e.v)).filter(h => h > 0);
     r.sueno = suenoRango.length ? { media: Math.round(suenoRango.reduce((a, b) => a + b, 0) / suenoRango.length * 10) / 10, noches: suenoRango.length } : null;
+    const pasos = entries(store, 'steps-').filter(e => inRange(e.date, desde, hasta)).map(e => num(e.v)).filter(n => n > 0);
+    const meta = opts.metaPasos || 10000;
+    r.pasos = pasos.length ? { media: Math.round(pasos.reduce((a, b) => a + b, 0) / pasos.length), dias: pasos.length, cumplidos: pasos.filter(n => n >= meta).length } : null;
     return r;
   }
 

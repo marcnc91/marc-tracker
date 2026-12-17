@@ -75,3 +75,15 @@ test('evaluar: peso, reps, sin registrar y referencia', () => {
   assert.equal(O.evaluar(reps, d([ex(PLA, [[50, 8], [50, 8], [45, 8]])])).cumplido, false);
   assert.equal(O.evaluar({ tipo: 'referencia' }, d([ex(INC, S(40, 6)), ex(PLA, [])])).cumplido, false);
 });
+
+test('peso acordado: manda el primer día de la ronda y luego sigue la progresión', () => {
+  const O = require('../objetivo.js');
+  const e = { name: 'Hip thrust', exerciseId: 'hip-thrust', sets: 1, reps: 8, rest: 120, step: 2.5, start: 110 };
+  const w = (d, kg, r) => ({ ['workout-' + d]: { date: d, viaId: 2, exercises: [{ name: 'Hip thrust', exerciseId: 'hip-thrust', sets: [{ weight: kg, reps: r }] }] } });
+  const via = { id: 2, exercises: [e] }, desde = '2026-12-21';
+  const g = O.elegir(w('2026-12-04', 121, 6), via, { hoy: '2026-12-22', desde });
+  assert.equal(g.peso, 110); assert.equal(g.record, false);
+  const g2 = O.elegir({ ...w('2026-12-04', 121, 6), ...w('2026-12-22', 110, 8) }, via, { hoy: '2026-12-29', desde });
+  assert.equal(g2.peso, 112.5);
+  assert.equal(O.elegir({}, { id: 2, exercises: [{ ...e, start: null }] }, { hoy: '2026-12-22', desde }).tipo, 'referencia');
+});

@@ -38,3 +38,9 @@ test('peso y sueño del periodo', () => {
   assert.deepEqual(r.peso, { inicio: 72.4, fin: 71.8, cambio: -0.6, registros: 2 });
   assert.deepEqual(r.sueno, { media: 7, noches: 2 });
 });
+
+test('pasos: media y días que llegan a 10.000', () => {
+  const s = { 'steps-2026-12-21': 12000, 'steps-2026-12-22': '9000', 'steps-2026-12-01': 500 };
+  assert.deepEqual(R.compute(s, { desde: '2026-12-21', hasta: '2026-12-31' }).pasos, { media: 10500, dias: 2, cumplidos: 1 });
+  assert.equal(R.compute({}, {}).pasos, null);
+});
