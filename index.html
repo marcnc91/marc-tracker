@@ -1037,6 +1037,16 @@ input.file-input-hidden { display: none; }
 .sem-medidas-btn:active { transform: scale(0.98); opacity: 0.85; }
 .sem-medidas-btn .sub { font-size: 12px; font-weight: 500; color: var(--text2); }
 .sem-actions { display: flex; gap: 8px; margin-top: 10px; }
+.ritmo { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg2, rgba(127,127,127,0.08)); }
+.ritmo-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ritmo-title { font-size: 13px; font-weight: 600; color: var(--text2); }
+.ritmo-verdict { font-size: 15px; font-weight: 700; }
+.ritmo-verdict.green { color: var(--green); } .ritmo-verdict.amber { color: var(--orange); } .ritmo-verdict.red { color: var(--red); }
+.ritmo-bar { position: relative; height: 10px; border-radius: 5px; background: rgba(127,127,127,0.18); margin: 10px 0 6px; overflow: visible; }
+.ritmo-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+.ritmo-fill.green { background: var(--green); } .ritmo-fill.amber { background: var(--orange); } .ritmo-fill.red { background: var(--red); }
+.ritmo-mark { position: absolute; top: -4px; width: 3px; height: 18px; border-radius: 2px; background: var(--text); transform: translateX(-1.5px); }
+.ritmo-sub { font-size: 12px; color: var(--text2); line-height: 1.4; }
 .resumen-btn { width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: none; border-radius: 14px; background: linear-gradient(135deg, #1c2a44, #2b3f66); color: #fff; font: inherit; font-weight: 700; font-size: 15px; text-align: left; cursor: pointer; }
 .resumen-btn .sub { display: block; font-size: 12px; font-weight: 500; opacity: 0.75; margin-top: 2px; }
 .resumen-btn .arrow { opacity: 0.6; font-size: 18px; }
@@ -3305,11 +3315,30 @@ function renderSemaforo() {
     <div class="sem-rows">${rows}</div>
     <div class="sem-verdict"><span class="sem-verdict-pill ${v.color}">${v.texto}</span><span class="sem-days">${days}</span></div>
     ${missing}
+    ${ritmoHtml(ph)}
     ${semaforoChartSvg(res)}
     <div class="sem-actions">${medidasButton()}${fotosButton()}</div>
     ${resumenButton()}
   </div>`;
   refreshFotosButton();
+}
+
+// Cumplimiento de la ronda: entrenos hechos frente a los que tocaban hasta hoy (4 por semana).
+function ritmoHtml(ph) {
+  let r;
+  try { r = ResumenLib.ritmo(resumenStore(), { inicio: ph.inicio, fin: ph.objetivo, hoy: toLocalDateStr(new Date()) }); } catch (e) { r = null; }
+  if (!r) return '';
+  const d = r.diferencia, color = d >= 0 ? 'green' : d === -1 ? 'amber' : 'red';
+  const verdict = d > 0 ? `Vas ${d} por delante` : d === 0 ? 'Vas al día' : `Vas ${-d} por detrás`;
+  const pct = n => Math.max(0, Math.min(100, r.total ? n / r.total * 100 : 0)).toFixed(1);
+  const tip = d < 0 ? ` Para ponerte al día, recupera ${-d === 1 ? 'un entreno' : (-d) + ' entrenos'} cuando puedas (sin pasar de 5 en una semana).` : '';
+  return `<div class="ritmo">
+    <div class="ritmo-head"><span class="ritmo-title">Cumplimiento de la ronda</span><span class="ritmo-verdict ${color}">${verdict}</span></div>
+    <div class="ritmo-bar" role="img" aria-label="${r.hechos} de ${r.total} entrenos de la ronda; deberías llevar ${r.debidos}">
+      <div class="ritmo-fill ${color}" style="width:${pct(r.hechos)}%"></div><div class="ritmo-mark" style="left:${pct(r.debidos)}%"></div>
+    </div>
+    <div class="ritmo-sub">${r.hechos} entrenos hechos de ${r.debidos} que tocaban hasta hoy · ${r.total} en toda la ronda (4 por semana). La rayita marca dónde deberías ir.${tip}</div>
+  </div>`;
 }
 
 // MEDIDAS: se guardan en 'medidas-AAAA-MM-DD' (texto, en cm), que es lo que lee el semáforo.
