@@ -17,7 +17,7 @@ const workout = (date, exercises) => ({ ['workout-' + date]: { date, viaId: 2, v
 const ex = (exerciseId, sets) => ({ name: exerciseId, exerciseId, sets: sets.map(([w, r]) => ({ weight: String(w), reps: String(r), done: true })) });
 
 test('configuración por defecto de la fase', () => {
-  assert.deepEqual(S.normalizePhase(null), { ronda: 12, tipo: 'hipertrofia', inicio: '2026-12-17', objetivo: '2027-03-03', kcal: 2700, prot: 160, carb: 330, fat: 75 });
+  assert.deepEqual(S.normalizePhase(null), { ronda: 12, tipo: 'recomp', inicio: '2026-12-17', objetivo: '2027-03-03', kcal: 2700, prot: 160, carb: 330, fat: 75 });
   assert.equal(S.normalizePhase({ tipo: 'x', inicio: 'mal' }).inicio, '2026-12-17');
 });
 
@@ -150,4 +150,21 @@ test('consejos: por qué y qué hacer en cada luz que no está en verde', () => 
   // compute() las añade a las filas
   const r = S.compute({}, HIP, '2026-12-03');
   assert.ok(r.filas.every(f => f.consejo && f.consejo.hacer.length));
+});
+
+test('recomposición: peso estable en verde, subir o bajar rápido no; consejos sin tocar las kcal', () => {
+  const ph = { ronda: 12, tipo: 'recomp', inicio: '2026-12-01', objetivo: '2027-03-03', kcal: 2700 };
+  const pesos = slope => Object.fromEntries(Array.from({ length: 21 }, (_, i) => {
+    const d = new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10);
+    return ['weight-' + d, 72 + slope / 7 * i];
+  }));
+  const fila = st => S.compute(st, ph, '2026-12-21').filas.find(r => r.key === 'peso');
+  assert.equal(S.normalizePhase(ph).tipo, 'recomp');
+  assert.equal(fila(pesos(0)).color, 'green');
+  assert.equal(fila(pesos(-0.15)).color, 'green');
+  assert.equal(fila(pesos(0.2)).color, 'amber');
+  const alto = fila(pesos(0.8));
+  assert.equal(alto.color, 'red');
+  assert.ok(alto.consejo.hacer.join(' ').includes('2700 kcal del plan'));
+  assert.ok(!/quita|añade/i.test(alto.consejo.hacer.join(' ')), 'no propone cambiar las kcal');
 });

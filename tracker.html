@@ -1335,7 +1335,7 @@ input.file-input-hidden { display: none; }
     <div class="phase-form">
       <div class="rm-calc-field"><label for="phRonda">Ronda</label><input type="number" inputmode="numeric" id="phRonda" min="1"></div>
       <div class="rm-calc-field"><label for="phTipo">Tipo</label>
-        <select id="phTipo"><option value="hipertrofia">Hipertrofia</option><option value="definicion">Definición</option></select></div>
+        <select id="phTipo"><option value="recomp">Recomposición (músculo y menos grasa)</option><option value="hipertrofia">Hipertrofia</option><option value="definicion">Definición</option></select></div>
       <div class="rm-calc-field"><label for="phInicio">Inicio</label><input type="date" id="phInicio"></div>
       <div class="rm-calc-field"><label for="phObjetivo">Fecha objetivo</label><input type="date" id="phObjetivo"></div>
       <div class="rm-calc-field full"><label for="phKcal">Kcal / día</label><input type="number" inputmode="numeric" id="phKcal"></div>
@@ -3173,7 +3173,7 @@ function switchProgressView(view) {
 // ─── Ronda y fase: una sola, la que se edita con el lápiz del semáforo ('phase-config') ───
 function roundStart() { return getPhaseConfig().inicio; }
 function roundLabel() { return 'Ronda ' + getPhaseConfig().ronda; }
-function phaseTipoLabel(ph) { return (ph || getPhaseConfig()).tipo === 'definicion' ? 'Definición' : 'Hipertrofia'; }
+function phaseTipoLabel(ph) { return { definicion: 'Definición', recomp: 'Recomposición' }[(ph || getPhaseConfig()).tipo] || 'Hipertrofia'; }
 
 function exerciseChartSvg(hist) {
   const W = 340, H = 92, padL = 30, padR = 8, padT = 8, padB = 18;
@@ -3253,6 +3253,13 @@ function ensurePhaseConfig() {
   if (cur.ronda != null && SemaforoLib.normalizePhase(cur).ronda < SemaforoLib.DEFAULT_PHASE.ronda) {
     setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, SemaforoLib.DEFAULT_PHASE)); return;
   }
+  // Ronda 12 = recomposición (ganar músculo y perder grasa con las kcal del plan). Se cambia una sola vez:
+  // si después se elige otro tipo a mano, se respeta.
+  if (cur.ronda === 12 && cur.tipo === 'hipertrofia' && !localStorage.getItem('phase-recomp-r12')) {
+    cur.tipo = 'recomp';
+    setStorage(SemaforoLib.PHASE_KEY, cur);
+  }
+  localStorage.setItem('phase-recomp-r12', '1');
   // La ronda 12 salió del 21 dic al 14 feb; empieza el 17 dic y acaba el 3 mar. Solo cambian esas fechas.
   if (cur.ronda === 12 && (cur.inicio === '2026-12-21' || cur.objetivo === '2027-02-14')) {
     setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, cur, {
@@ -3764,7 +3771,7 @@ function savePhaseConfig() {
   const val = id => document.getElementById(id).value;
   const cfg = {
     ronda: parseInt(val('phRonda'), 10),
-    tipo: val('phTipo') === 'definicion' ? 'definicion' : 'hipertrofia',
+    tipo: ['definicion', 'recomp'].includes(val('phTipo')) ? val('phTipo') : 'hipertrofia',
     inicio: val('phInicio'), objetivo: val('phObjetivo'),
     kcal: parseFloat(val('phKcal')), prot: parseFloat(val('phProt')), carb: parseFloat(val('phCarb')), fat: parseFloat(val('phFat')),
   };
