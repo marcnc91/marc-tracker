@@ -41,6 +41,11 @@ test('peso y sueño del periodo', () => {
 
 test('pasos: media y días que llegan a 10.000', () => {
   const s = { 'steps-2026-12-21': 12000, 'steps-2026-12-22': '9000', 'steps-2026-12-01': 500 };
-  assert.deepEqual(R.compute(s, { desde: '2026-12-21', hasta: '2026-12-31' }).pasos, { media: 10500, dias: 2, cumplidos: 1 });
+  s['workout-2026-12-22'] = { date: '2026-12-22', viaId: 1, exercises: [] };   // día de entreno: 10.000 es reto
+  s['workout-2026-12-21'] = { date: '2026-12-21', rest: true, sessionId: 'rest' }; // descanso: 10.000 es mínimo
+  assert.deepEqual(R.compute(s, { desde: '2026-12-21', hasta: '2026-12-31' }).pasos, {
+    media: 10500, dias: 2, cumplidos: 1,
+    descanso: { dias: 1, cumplidos: 1 }, entreno: { dias: 1, cumplidos: 0 },
+  });
   assert.equal(R.compute({}, {}).pasos, null);
 });

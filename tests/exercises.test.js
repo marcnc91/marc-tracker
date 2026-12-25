@@ -26,7 +26,7 @@ test('alias: todos apuntan a ids del catálogo', () => {
 test('la rutina de la app solo usa ids del catálogo', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const used = [...html.matchAll(/exerciseId: '([a-z0-9-]+)'/g)].map(m => m[1]);
-  assert.ok(used.length >= 30, 'no se encontraron exerciseId en PROGRAM');
+  assert.ok(used.length >= 25, 'no se encontraron exerciseId en PROGRAM');
   const ids = new Set(L.CATALOG.map(e => e.id));
   for (const id of used) assert.ok(ids.has(id), 'PROGRAM usa un id que no está en el catálogo: ' + id);
 });

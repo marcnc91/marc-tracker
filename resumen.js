@@ -81,9 +81,15 @@
 
     const suenoRango = entries(store, 'sleep-').filter(e => inRange(e.date, desde, hasta)).map(e => num(e.v)).filter(h => h > 0);
     r.sueno = suenoRango.length ? { media: Math.round(suenoRango.reduce((a, b) => a + b, 0) / suenoRango.length * 10) / 10, noches: suenoRango.length } : null;
-    const pasos = entries(store, 'steps-').filter(e => inRange(e.date, desde, hasta)).map(e => num(e.v)).filter(n => n > 0);
+    // Pasos: en días sin entreno 10.000 es el mínimo; en días de entreno (con cardio) es un reto extra.
+    const entrenoDias = new Set(workouts.filter(e => e.v && !e.v.rest).map(e => e.date));
+    const pasos = entries(store, 'steps-').filter(e => inRange(e.date, desde, hasta)).map(e => ({ date: e.date, n: num(e.v) })).filter(e => e.n > 0);
     const meta = opts.metaPasos || 10000;
-    r.pasos = pasos.length ? { media: Math.round(pasos.reduce((a, b) => a + b, 0) / pasos.length), dias: pasos.length, cumplidos: pasos.filter(n => n >= meta).length } : null;
+    const grupo = l => ({ dias: l.length, cumplidos: l.filter(e => e.n >= meta).length });
+    r.pasos = pasos.length ? Object.assign({ media: Math.round(pasos.reduce((a, b) => a + b.n, 0) / pasos.length) }, grupo(pasos), {
+      descanso: grupo(pasos.filter(e => !entrenoDias.has(e.date))),
+      entreno: grupo(pasos.filter(e => entrenoDias.has(e.date))),
+    }) : null;
     return r;
   }
 
