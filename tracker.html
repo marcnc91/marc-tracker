@@ -1474,20 +1474,6 @@ const PROGRAM = {
         { name: 'Bíceps barra Z', exerciseId: 'curl-barra-z', sets: 3, reps: 8, rest: 75, step: 1.25, rir: 1, start: 33 },
         { name: 'Bíceps en máquina', exerciseId: 'curl-maquina-r8', sets: 2, reps: 10, rest: 60, step: 2.5, rir: 0, start: 30 },
       ]
-    },
-    {
-      id: 5, name: 'VIA 5', subtitle: 'Brazos', bonus: true,
-      exercises: [
-        { name: 'Curl barra de pie (barra recta)', exerciseId: 'curl-recta', sets: 2, reps: 6, rest: 120, step: 1.25, note: 'Calentar primero' },
-        { name: 'Curl mancuernas simultáneo banco inclinado', exerciseId: 'curl-inclinado', sets: 2, reps: 8, rest: 90, step: 1.25 },
-        { name: 'Curl concentrado mancuerna', exerciseId: 'curl-concentrado', sets: 2, reps: 10, rest: 90, step: 1.25, note: 'x brazo' },
-        { name: 'Curl 2 poleas', exerciseId: 'curl-2poleas', sets: 2, reps: 15, rest: 75, step: 1.25 },
-        { name: 'Extensiones en polea agarre prono', exerciseId: 'triceps-polea-keiser', sets: 2, reps: 8, rest: 120, step: 1.25, note: 'Calentar primero' },
-        { name: 'Press francés + Press cerrado barra Z', exerciseId: 'french-combo', sets: 2, reps: 10, rest: 120, step: 1.25, note: 'Superseries · 10+10' },
-        { name: 'Fondos para tríceps con propio peso', exerciseId: 'fondos-peso-corporal', sets: 2, reps: 12, rest: 90, step: 0 },
-        { name: 'Extensiones en polea a 1 mano agarre supino', exerciseId: 'triceps-1mano', sets: 2, reps: 12, rest: 90, step: 1.25, note: 'x brazo' },
-        { name: 'Curl antebrazo barra', exerciseId: 'antebrazo', sets: 2, reps: 15, rest: 75, step: 1.25 },
-      ]
     }
   ],
   sessions: [
@@ -1495,7 +1481,6 @@ const PROGRAM = {
     { id: 2, label: 'VIA 2', viaId: 2 },
     { id: 3, label: 'VIA 3', viaId: 3 },
     { id: 4, label: 'VIA 4', viaId: 4 },
-    { id: 5, label: 'Brazos', viaId: 5, bonus: true },
   ]
 };
 
@@ -2175,6 +2160,14 @@ function selectSession(sessionId) {
   if (btn) { btn.classList.remove('saved'); btn.textContent = 'Guardar Entreno'; }
   renderSessionSelector();
   renderExercises();
+  refreshStepsGoal();
+}
+
+// La meta de pasos cambia según el día sea de entreno o de descanso.
+function refreshStepsGoal() {
+  const dk = workoutDateKey(), u = document.getElementById('stUnit'), ok = document.getElementById('stSaved');
+  if (u) u.textContent = stepsUnit(dk);
+  if (ok) ok.innerHTML = stepsMark(getSteps(dk), dk);
 }
 
 function selectRestDay(kind) {
@@ -2185,6 +2178,7 @@ function selectRestDay(kind) {
   document.getElementById('saveBar').style.display = 'block';
   renderSessionSelector();
   renderExercises();
+  refreshStepsGoal();
 }
 
 function onSessionSelectChange(value) {
@@ -2193,6 +2187,7 @@ function onSessionSelectChange(value) {
     selectedVia = null;
     document.getElementById('saveBar').style.display = 'none';
     renderExercises();
+    refreshStepsGoal();
     return;
   }
   if (value === 'rest' || value === 'alt') { selectRestDay(value); return; }
@@ -2234,7 +2229,7 @@ function getWeekCompletedSessions(refDate) {
   return done;
 }
 
-// Entrenos de más en la semana (bonus Brazos, entreno alternativo o una sesión repetida):
+// Entrenos de más en la semana (entreno alternativo o una sesión repetida):
 // no suman al contador de 4, se muestran como estrellitas. Devuelve un título por estrella.
 function getWeekExtras(refDate) {
   const { mon, sun } = getWeekRange(refDate || workoutDate);
@@ -2718,12 +2713,12 @@ function renderDailyWeightBar() {
       <span class="set-unit">h</span>
       <span class="daily-weight-saved" id="slSaved">${sleep ? '✓' : ''}</span>
     </div>
-    <div class="daily-stat" title="Pasos del día">
+    <div class="daily-stat" title="Pasos del día: mínimo 10.000 si no entrenas; si entrenas, es un reto extra">
       <label for="stInput">👟 Pasos</label>
       <input id="stInput" class="daily-weight-input" type="text" inputmode="numeric" placeholder="0"
         value="${steps ? formatSteps(steps) : ''}" onchange="onStepsChange(this)">
-      <span class="set-unit">de ${formatSteps(STEPS_GOAL)}</span>
-      <span class="daily-weight-saved" id="stSaved">${stepsMark(steps)}</span>
+      <span class="set-unit" id="stUnit">${stepsUnit(dk)}</span>
+      <span class="daily-weight-saved" id="stSaved">${stepsMark(steps, dk)}</span>
     </div>
   </div>`;
 }
@@ -2758,7 +2753,20 @@ function parseSteps(txt) {
   return /^\d{1,6}$/.test(t) ? parseInt(t, 10) : NaN;
 }
 function formatSteps(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
-function stepsMark(n) { return !n ? '' : n >= STEPS_GOAL ? '✓' : `<span style="color:var(--text2);font-weight:500">faltan ${formatSteps(STEPS_GOAL - n)}</span>`; }
+// Días sin entreno: 10.000 es el MÍNIMO. Días de entreno (ya llevan 20 min de cardio): 10.000 es un reto extra.
+function isTrainingDate(dateStr) {
+  const w = getStorage('workout-' + dateStr);
+  if (w) return !w.rest;
+  return dateStr === workoutDateKey() && selectedSession != null && selectedSession !== 'rest';
+}
+function stepsUnit(dateStr) { return isTrainingDate(dateStr) ? `reto ${formatSteps(STEPS_GOAL)} ⭐` : `mín. ${formatSteps(STEPS_GOAL)}`; }
+function stepsMark(n, dateStr) {
+  if (!n) return '';
+  const reto = isTrainingDate(dateStr || workoutDateKey());
+  if (n >= STEPS_GOAL) return reto ? '⭐' : '✓';
+  return reto ? `<span style="color:var(--text2);font-weight:500">faltan ${formatSteps(STEPS_GOAL - n)}</span>`
+    : `<span style="color:var(--orange);font-weight:600">faltan ${formatSteps(STEPS_GOAL - n)}</span>`;
+}
 function onStepsChange(input) {
   const n = parseSteps(input.value);
   const ok = document.getElementById('stSaved');
@@ -2938,7 +2946,7 @@ function setReviewRating(v) {
 function sleepLine(date) {
   const v = getSleep(date), n = getSteps(date);
   return (v ? `<div class="history-rating">😴 Dormiste ${formatSleep(v)} h</div>` : '')
-    + (n ? `<div class="history-rating">👟 ${formatSteps(n)} pasos${n >= STEPS_GOAL ? ' ✓' : ''}</div>` : '');
+    + (n ? `<div class="history-rating">👟 ${formatSteps(n)} pasos${isTrainingDate(date) ? (n >= STEPS_GOAL ? ' · ⭐ reto cumplido' : '') : (n >= STEPS_GOAL ? ' ✓' : ' · por debajo del mínimo')}</div>` : '');
 }
 function ratingLine(data) {
   const r = RATINGS.find(x => x.v === data.rating);
@@ -3367,7 +3375,7 @@ function renderResumen() {
       ${tile('😌 Descansos', r.descansos)}
       ${tile('⚖️ Peso', pesoN, pesoS)}
       ${tile('😴 Sueño medio', r.sueno ? `${String(r.sueno.media).replace('.', ',')}<small>h</small>` : '—', r.sueno ? `${r.sueno.noches} ${r.sueno.noches === 1 ? 'noche' : 'noches'} apuntadas` : 'Apúntalo junto al peso')}
-      ${tile('👟 Pasos de media', r.pasos ? formatSteps(r.pasos.media) : '—', r.pasos ? `${r.pasos.cumplidos} de ${r.pasos.dias} días con ${formatSteps(STEPS_GOAL)}` : 'Apúntalos junto al peso')}
+      ${tile('👟 Pasos de media', r.pasos ? formatSteps(r.pasos.media) : '—', r.pasos ? [r.pasos.descanso.dias ? `Descanso: ${r.pasos.descanso.cumplidos} de ${r.pasos.descanso.dias} con el mínimo` : '', r.pasos.entreno.dias ? `Entreno: ${r.pasos.entreno.cumplidos} de ${r.pasos.entreno.dias} retos ⭐` : ''].filter(Boolean).join('<br>') : 'Apúntalos junto al peso')}
     </div>
     ${recs.length ? `<div class="resumen-records"><div class="t">Últimos récords</div>${recs.map(x => `<div class="r"><span>${escapeHtml(x.ejercicio)}</span><span>${String(x.peso).replace('.', ',')} kg · ${formatSessionDate(x.date)}</span></div>`).join('')}</div>` : ''}
   </div>
