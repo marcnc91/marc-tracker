@@ -11,7 +11,7 @@
 
   const PHASE_KEY = 'phase-config';
   const DEFAULT_PHASE = {
-    ronda: 12, tipo: 'hipertrofia', inicio: '2026-12-17', objetivo: '2027-03-03',
+    ronda: 12, tipo: 'recomp', inicio: '2026-12-17', objetivo: '2027-03-03',
     kcal: 2700, prot: 160, carb: 330, fat: 75,
   };
 
@@ -52,6 +52,25 @@
         { color: 'amber', min: 50, max: 70 },
       ],
     },
+    // Recomposición: ganar músculo y perder grasa a la vez, con las kcal del plan fijas.
+    // El peso casi no se mueve (lo que sube de músculo lo compensa lo que baja de grasa):
+    // la cintura es la señal de la grasa y la fuerza la del músculo.
+    recomp: {
+      peso: [
+        { color: 'green', min: -0.2, max: 0.1 },    // estable o bajando poco
+        { color: 'amber', min: 0.1, max: 0.25 },
+        { color: 'amber', min: -0.4, max: -0.2 },
+      ],
+      cintura: [
+        { color: 'green', min: -Infinity, max: -0.3 },  // baja
+        { color: 'amber', min: -0.3, max: 0.5 },        // no se mueve
+      ],
+      fuerzaCuenta: 'sube',
+      fuerza: [
+        { color: 'green', min: 60, max: 100 },
+        { color: 'amber', min: 40, max: 60 },
+      ],
+    },
     minPesos: 7,              // registros de peso mínimos en la fase
     ventanaMedia: 7,          // días de la media móvil
     minSesionesEjercicio: 2,  // sesiones mínimas de un ejercicio para contarlo
@@ -67,7 +86,7 @@
 
   function normalizePhase(cfg) {
     const c = Object.assign({}, DEFAULT_PHASE, cfg || {});
-    if (c.tipo !== 'definicion') c.tipo = 'hipertrofia';
+    if (!['definicion', 'recomp'].includes(c.tipo)) c.tipo = 'hipertrofia';
     const rn = parseInt(c.ronda, 10);
     c.ronda = rn >= 1 ? rn : DEFAULT_PHASE.ronda;
     if (!isDate(c.inicio)) c.inicio = DEFAULT_PHASE.inicio;
@@ -286,7 +305,7 @@
       row.frase = `${verb} → ${position(row)}`;
     } else if (row.key === 'cintura') {
       row.valorTexto = row.value == null ? '—' : `${signed(row.value, 1)} cm`;
-      row.rangoTexto = phase.tipo === 'definicion' ? 'bajar (< −0,3 cm)' : rangeText(row.objetivo, 'cm', 1);
+      row.rangoTexto = phase.tipo !== 'hipertrofia' ? 'bajar (< −0,3 cm)' : rangeText(row.objetivo, 'cm', 1);
       if (row.insuficiente) { row.frase = `Datos insuficientes (${row.mediciones} ${row.mediciones === 1 ? 'medición' : 'mediciones'} de cintura en la fase; hacen falta 2)`; return row; }
       const verb = Math.abs(row.value) < 0.05 ? 'Cintura igual' : `Cintura ${signed(row.value, 1)} cm`;
       row.frase = `${verb} → ${position(row)}`;
@@ -314,6 +333,21 @@
     if (row.color === 'green') return null;
     const g = (row.objetivo || {});
     const alto = row.value > (g.max != null ? g.max : Infinity);
+    // En recomposición las kcal del plan no se tocan: los consejos van de cumplirlo y de moverse.
+    if (phase.tipo === 'recomp' && row.key === 'peso') return alto ? {
+      porque: `El peso sube (${row.rangoTexto} es lo previsto): con las kcal del plan debería quedarse casi estable, así que algo se está saliendo del plan.`,
+      hacer: [`Cíñete a las ${phase.kcal} kcal del plan todos los días, también el fin de semana.`, 'Cumple los 10.000 pasos los días de descanso.'],
+      revisar: ['¿Pesas las raciones o vas a ojo? El aceite, las salsas y las bebidas cuentan.', '¿Picoteas entre horas o los fines de semana?', '¿Has tomado más sal o carbohidratos estos días? Retienen agua y suben la báscula sin ser grasa.', PESARSE],
+    } : {
+      porque: `Bajas más rápido de lo previsto (${row.rangoTexto}): así cuesta ganar músculo.`,
+      hacer: [`Asegúrate de llegar cada día a las ${phase.kcal} kcal del plan, sin saltarte comidas.`],
+      revisar: [`¿Llegas a la proteína del plan (${phase.prot} g al día)?`, '¿Te mueves mucho más de lo normal (pasos, deporte, trabajo físico)?', PESARSE],
+    };
+    if (phase.tipo === 'recomp' && row.key === 'cintura') return {
+      porque: row.value > 0.5 ? 'La cintura sube: en recomposición debería bajar poco a poco.' : 'La cintura aún no baja (el objetivo es bajar más de 0,3 cm en la ronda).',
+      hacer: [`Mantén el plan (${phase.kcal} kcal), los 4 entrenos y los pasos: la cintura tarda 2-3 semanas en moverse.`, 'Si en un mes sigue sin bajar, coméntalo con tu entrenador.'],
+      revisar: [MEDIRSE, '¿Cumples el plan también el fin de semana?', '¿Hinchazón o digestiones pesadas esos días? Pueden falsear la medida.'],
+    };
     if (row.key === 'peso') {
       if (!def && alto) return {
         porque: `Ganas peso más rápido de lo previsto (${row.rangoTexto}): lo que pasa de ahí suele ser grasa, no músculo.`,
