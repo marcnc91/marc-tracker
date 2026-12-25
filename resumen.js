@@ -93,5 +93,26 @@
     return r;
   }
 
-  return { compute, mondayOf };
+  // Cumplimiento de la ronda: entrenos de gimnasio hechos frente a los que tocaban hasta hoy.
+  // Cada semana (lunes a domingo) pide `porSemana`; una semana a medias pide su parte. La semana en curso solo
+  // cuenta los días que ya han pasado (sin hoy), así que acabar la semana pronto nunca deja "por detrás".
+  function ritmo(store, opts) {
+    const { inicio, fin, hoy } = opts, porSemana = opts.porSemana || 4;
+    if (!inicio || !fin || !hoy || hoy < inicio) return null;
+    const dias = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000);
+    const hasta = hoy < fin ? hoy : fin;
+    const hechos = entries(store, 'workout-').filter(e => e.v && typeof e.v === 'object' && !e.v.rest && !e.v.alt && e.date >= inicio && e.date <= hasta).length;
+    const semanaHoy = mondayOf(hoy);
+    let debidos = 0, total = 0;
+    for (let w = mondayOf(inicio); w <= mondayOf(fin); w = addDays(w, 7)) {
+      const a = w < inicio ? inicio : w, b = addDays(w, 6) > fin ? fin : addDays(w, 6);
+      const cuota = Math.round(porSemana * (dias(a, b) + 1) / 7);
+      total += cuota;
+      if (w < semanaHoy) debidos += cuota;
+      else if (w === semanaHoy) debidos += Math.floor(porSemana * Math.max(0, Math.min(dias(a, hoy), dias(a, b) + 1)) / 7);
+    }
+    return { hechos, debidos, total, diferencia: hechos - debidos };
+  }
+
+  return { compute, mondayOf, ritmo };
 });

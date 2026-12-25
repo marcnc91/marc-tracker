@@ -49,3 +49,19 @@ test('pasos: media y días que llegan a 10.000', () => {
   });
   assert.equal(R.compute({}, {}).pasos, null);
 });
+
+test('ritmo de la ronda: 4 por semana, la semana en curso solo por los días pasados', () => {
+  const s = Object.fromEntries([
+    w('2026-12-15', []),                                            // antes de la ronda: no cuenta
+    w('2026-12-21', []), w('2026-12-22', []), w('2026-12-23', []), w('2026-12-24', []),
+    ['workout-2026-12-19', { date: '2026-12-19', alt: true, sessionId: 'alt' }],   // alternativo: no cuenta
+  ]);
+  const o = { inicio: '2026-12-17', fin: '2027-03-03' };
+  // Semana 1 (jue-dom, 4 días) pide 2; el viernes 25 la semana 2 lleva 4 días pasados → 2. Total 4.
+  assert.deepEqual(R.ritmo(s, { ...o, hoy: '2026-12-25' }), { hechos: 4, debidos: 4, total: 44, diferencia: 0 });
+  // El sábado, con la semana ya hecha, no aparece por detrás.
+  assert.equal(R.ritmo(s, { ...o, hoy: '2026-12-26' }).diferencia, 0);
+  // El lunes siguiente ya tocaban las 4 de la semana 2 completa: 2 + 4 = 6.
+  assert.equal(R.ritmo(s, { ...o, hoy: '2026-12-28' }).debidos, 6);
+  assert.equal(R.ritmo(s, { ...o, hoy: '2026-12-10' }), null);
+});
