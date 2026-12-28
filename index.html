@@ -3260,12 +3260,16 @@ function ensurePhaseConfig() {
     setStorage(SemaforoLib.PHASE_KEY, cur);
   }
   localStorage.setItem('phase-recomp-r12', '1');
-  // La ronda 12 salió del 21 dic al 14 feb; empieza el 17 dic y acaba el 3 mar. Solo cambian esas fechas.
-  if (cur.ronda === 12 && (cur.inicio === '2026-12-21' || cur.objetivo === '2027-02-14')) {
-    setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, cur, {
-      inicio: cur.inicio === '2026-12-21' ? '2026-12-17' : cur.inicio,
-      objetivo: cur.objetivo === '2027-02-14' ? '2027-03-03' : cur.objetivo,
-    })); return;
+  // La ronda 12 cuenta desde el lunes 21 dic (antes, el jueves 17). Se cambia una sola vez:
+  // si después se pone otra fecha a mano, se respeta.
+  if (cur.ronda === 12 && cur.inicio === '2026-12-17' && !localStorage.getItem('phase-inicio-r12')) {
+    cur.inicio = '2026-12-21';
+    setStorage(SemaforoLib.PHASE_KEY, cur);
+  }
+  localStorage.setItem('phase-inicio-r12', '1');
+  // La ronda 12 salió con final el 14 feb; acaba el 3 mar. Solo cambia esa fecha.
+  if (cur.ronda === 12 && cur.objetivo === '2027-02-14') {
+    setStorage(SemaforoLib.PHASE_KEY, Object.assign({}, cur, { objetivo: '2027-03-03' })); return;
   }
   // Antes había dos fechas (ronda 26 oct–21 dic y fase 27 nov–16 dic); ahora una sola: 26 oct–16 dic.
   if (cur.ronda == null) {
