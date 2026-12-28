@@ -65,3 +65,13 @@ test('ritmo de la ronda: 4 por semana, la semana en curso solo por los días pas
   assert.equal(R.ritmo(s, { ...o, hoy: '2026-12-28' }).debidos, 6);
   assert.equal(R.ritmo(s, { ...o, hoy: '2026-12-10' }), null);
 });
+
+test('pasos de la ronda: media hasta ayer frente a la meta', () => {
+  const s = { 'steps-2026-12-20': 1000, 'steps-2026-12-21': 12000, 'steps-2026-12-22': '9000', 'steps-2026-12-24': 6000, 'steps-2026-12-25': 300 };
+  const o = { inicio: '2026-12-21', fin: '2027-03-03' };
+  // Ni lo anterior a la ronda ni hoy (25) cuentan; el 23, sin apuntar, no es un cero.
+  assert.deepEqual(R.ritmoPasos(s, { ...o, hoy: '2026-12-25' }), { media: 9000, meta: 10000, dias: 3, posibles: 4, diferencia: -1000 });
+  assert.equal(R.ritmoPasos(s, { ...o, hoy: '2026-12-22' }).diferencia, 2000);
+  assert.deepEqual(R.ritmoPasos(s, { ...o, hoy: '2026-12-21' }), { media: null, meta: 10000, dias: 0, posibles: 0, diferencia: null });
+  assert.equal(R.ritmoPasos(s, { ...o, hoy: '2026-12-20' }), null);
+});

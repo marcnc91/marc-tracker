@@ -114,5 +114,17 @@
     return { hechos, debidos, total, diferencia: hechos - debidos };
   }
 
-  return { compute, mondayOf, ritmo };
+  // Pasos de la ronda: media diaria frente a la meta. Hoy no cuenta (el día no ha acabado) y los días sin
+  // apuntar tampoco: no son ceros, son días sin dato.
+  function ritmoPasos(store, opts) {
+    const { inicio, fin, hoy } = opts, meta = opts.meta || 10000;
+    if (!inicio || !fin || !hoy || hoy < inicio) return null;
+    const ayer = addDays(hoy, -1), hasta = ayer < fin ? ayer : fin;
+    const posibles = Math.max(0, Math.round((Date.parse(hasta + 'T12:00:00Z') - Date.parse(inicio + 'T12:00:00Z')) / 86400000) + 1);
+    const pasos = entries(store, 'steps-').filter(e => e.date >= inicio && e.date <= hasta).map(e => num(e.v)).filter(n => n > 0);
+    const media = pasos.length ? Math.round(pasos.reduce((a, b) => a + b, 0) / pasos.length) : null;
+    return { media, meta, dias: pasos.length, posibles, diferencia: media == null ? null : media - meta };
+  }
+
+  return { compute, mondayOf, ritmo, ritmoPasos };
 });

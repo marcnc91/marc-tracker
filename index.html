@@ -3327,6 +3327,7 @@ function renderSemaforo() {
     <div class="sem-verdict"><span class="sem-verdict-pill ${v.color}">${v.texto}</span><span class="sem-days">${days}</span></div>
     ${missing}
     ${ritmoHtml(ph)}
+    ${ritmoPasosHtml(ph)}
     ${semaforoChartSvg(res)}
     <div class="sem-actions">${medidasButton()}${fotosButton()}</div>
     ${resumenButton()}
@@ -3349,6 +3350,26 @@ function ritmoHtml(ph) {
       <div class="ritmo-fill ${color}" style="width:${pct(r.hechos)}%"></div><div class="ritmo-mark" style="left:${pct(r.debidos)}%"></div>
     </div>
     <div class="ritmo-sub">${r.hechos} entrenos hechos de ${r.debidos} que tocaban hasta hoy · ${r.total} en toda la ronda (4 por semana). La rayita marca dónde deberías ir.${tip}</div>
+  </div>`;
+}
+
+// Pasos de la ronda: media diaria hasta ayer frente a la meta (STEPS_GOAL).
+function ritmoPasosHtml(ph) {
+  let r;
+  try { r = ResumenLib.ritmoPasos(resumenStore(), { inicio: ph.inicio, fin: ph.objetivo, hoy: toLocalDateStr(new Date()), meta: STEPS_GOAL }); } catch (e) { r = null; }
+  if (!r || !r.posibles) return '';
+  const title = '<span class="ritmo-title">Pasos de la ronda</span>', meta = formatSteps(r.meta);
+  if (r.media == null) return `<div class="ritmo"><div class="ritmo-head">${title}</div><div class="ritmo-sub">Aún no hay pasos apuntados en esta ronda. La meta es una media de ${meta} al día.</div></div>`;
+  const ok = r.diferencia >= 0, color = ok ? 'green' : r.media >= r.meta * 0.9 ? 'amber' : 'red';
+  const verdict = ok ? 'Vas al día' : `${formatSteps(-r.diferencia)} por debajo`;
+  const max = Math.max(r.meta * 1.25, r.media), pct = n => (n / max * 100).toFixed(1);
+  const faltan = r.posibles - r.dias;
+  return `<div class="ritmo">
+    <div class="ritmo-head">${title}<span class="ritmo-verdict ${color}">${verdict}</span></div>
+    <div class="ritmo-bar" role="img" aria-label="Media de ${formatSteps(r.media)} pasos al día; la meta es ${meta}">
+      <div class="ritmo-fill ${color}" style="width:${pct(r.media)}%"></div><div class="ritmo-mark" style="left:${pct(r.meta)}%"></div>
+    </div>
+    <div class="ritmo-sub">Media de ${formatSteps(r.media)} pasos al día hasta ayer · la rayita marca la meta de ${meta}.${faltan ? ` ${faltan === 1 ? 'Falta 1 día' : `Faltan ${faltan} días`} por apuntar, sin contar en la media.` : ''}</div>
   </div>`;
 }
 
